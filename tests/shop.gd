@@ -184,6 +184,9 @@ func _go() -> void:
 	# kimlik dosyasi: Google ornek birimi yayinda kabul edilmez
 	var B: GDScript = ads.Bridge
 	ok(B.rewarded_unit("ios", false, {"rewarded": B.IOS_REWARDED}) == "" and B.rewarded_unit("ios", false, {}) == "", "yayinda ornek birim yok")
+	var ios: Dictionary = B.read_config("ios")
+	ok(B.rewarded_unit("ios", false, ios) == ios.rewarded and ios.app_id.split("~")[0] == ios.rewarded.split("/")[0] and "~" in ios.app_id, "gercek iPhone kimlikleri")
+	ok(B.rewarded_unit("ios", true, ios) == B.IOS_REWARDED, "denemede ornek birim")
 	shop.kit = null
 	nat.free()
 	save.d = keep

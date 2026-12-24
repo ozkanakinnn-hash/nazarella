@@ -47,3 +47,4 @@ godot --headless --export-debug "Android deneme" build/nazarella-deneme.apk
 - Ürünler `ios/magaza/urunler.json` → `islem=urunler` ile açıldı (Aralık 2026, dördü de READY_TO_SUBMIT). Kimlikler kalıcıdır.
 - Denetim: `tests/shop.gd` (kurallar) ve `tests/play.gd -- <klasör> dukkan [en]` (dokunuşla).
 - Mağazadaki 1.0 = `043cfac`. 1.0 düzeltmesi gerekirse bu kayıttan çıkılır, 1.1 koduyla gönderilmez.
+- Reklam kimlikleri `data/ads.json` (gizli değil). AdMob eklentisi depoda durmaz: hat `tools/ci/ios_reklam.py gercek|deneme|kapali` ile geçici kopyaya kurar. `deneme` Google örnek reklamıdır, yüklenmez.

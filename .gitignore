@@ -10,3 +10,5 @@
 export_credentials.cfg
 __pycache__/
 tools/art/out/
+/addons/admob/
+/ios/plugins/

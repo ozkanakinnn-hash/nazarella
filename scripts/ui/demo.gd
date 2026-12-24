@@ -12,7 +12,43 @@ func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 
+## NAZARELLA_DENEME=reklam (yalniz hata ayiklama paketi): Google'in ornek odullu reklamini acar.
+## Simulator saniyede 1-3 kare cizer: sure uzatilir, olmazsa yeniden istenir.
+func _ad() -> void:
+	Save.d.story = true
+	Save.d.level = 7
+	Save.d.gift = ""
+	Main.me.show_map(false)
+	await _wait(6.0)
+	print("REKLAM hazir ", Ads.offered(), " sahte ", Ads.fake, " hediye ", Ads.gift_ready())
+	Ads.load_limit = 300.0
+	for k in 8:
+		var got: Array = []
+		var done := func(earned: bool) -> void: got.append(earned)
+		print("REKLAM istek ", k + 1)
+		if not Ads.last.begins_with("consent"): Ads.watch(done)
+		else: # ornek uygulama kimliginde izin formu yoksa bu adim yalniz burada atlanir
+			print("REKLAM izin adimi atlandi")
+			Ads.bridge.mobile = load(Ads.bridge.SRC + "api/MobileAds.gd")
+			Ads._id += 1
+			Ads._state = "loading"
+			Ads._clock = 0.0
+			Ads._done = done
+			Ads.set_process(true)
+			Ads.bridge.only_prepare = false
+			Ads.bridge.active = Ads._id
+			Ads.bridge.callback = Ads._on_event
+			Ads.bridge._start(Ads._id)
+		while got.is_empty(): await _wait(0.5)
+		print("REKLAM sonuc ", got[0], " ", Ads.last)
+		if got[0]: return
+		await _wait(3.0)
+
+
 func _run() -> void:
+	if OS.get_environment("NAZARELLA_DENEME") == "reklam":
+		if OS.is_debug_build(): _ad()
+		return
 	var id := clampi(int(OS.get_environment("NAZARELLA_DENEME")), 1, Levels.count())
 	await _wait(14.0)
 	print("DENEME hikaye")

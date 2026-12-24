@@ -4,14 +4,15 @@ extends Node
 ## Deneme surumunde sahte video (3 saniyelik kart).
 
 const Bridge := preload("res://scripts/core/admob_bridge.gd")
-const LOAD_LIMIT := 25.0
 
 var bridge: RefCounted
+var load_limit := 25.0
 var fake := false
 var fake_time := 3.0
 var fake_fail := false
 var _id := 0
 var _earned := false
+var last := "" # son basarisizligin nedeni
 var failed := false # video bulunamadi ya da hata (oyuncu vazgecmedi)
 var _done: Callable
 var _state := ""
@@ -66,7 +67,7 @@ func watch(done: Callable) -> void:
 func _process(dt: float) -> void:
 	if _state != "loading": return
 	_clock += dt
-	if _clock > LOAD_LIMIT:
+	if _clock > load_limit:
 		if not fake: bridge.timeout(_id)
 		failed = true
 		_end()
@@ -74,6 +75,7 @@ func _process(dt: float) -> void:
 
 func _on_event(id: int, what: String) -> void:
 	if id != _id or _state == "": return
+	if not fake: print("REKLAM ", what)
 	match what:
 		"loading": _state = "loading"
 		"form": _state = "form" # izin formu acikken sure sayilmaz
@@ -84,6 +86,7 @@ func _on_event(id: int, what: String) -> void:
 		"dismissed": _end()
 		_: # no_fill, unavailable, consent_*, show_error, background
 			print("REKLAM yok: ", what, " ", bridge.detail)
+			last = what
 			_earned = false
 			failed = true
 			_end()
