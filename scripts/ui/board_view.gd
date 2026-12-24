@@ -13,6 +13,7 @@ const G := 100.0
 const TEX := {Board.ROW: "cubuk", Board.COL: "cubuk", Board.KOR: "kor", Board.PRISM: "prizma", Board.BIRD: "kirlangic"}
 var board: Board
 var busy := false
+var _falling := 0
 var mode := ""
 var pieces := {}
 var ash_nodes := {}
@@ -76,6 +77,7 @@ func _dress(s: Sprite2D, k: int, p: int) -> void:
 	s.rotation = PI / 2 if p == Board.COL else 0.0
 	s.scale = Vector2.ONE * _base(p)
 	s.z_index = 1 if p != Board.NONE else 0
+	s.set_meta("power", p)
 
 
 func _base(p: int) -> float:
@@ -545,28 +547,35 @@ func shake(power: float) -> void:
 
 
 func _do_fall(s: Dictionary) -> void:
-	var longest := 0.0
+	_falling = 0
 	for q in s.spawned:
 		var n := _spawn(q.id, q.k, Board.NONE, Vector2.ZERO)
 		var top := int(q.to) % Board.W
 		while board.mask[top] == 0: top += Board.W
 		n.position = pos(top) - Vector2(0, G * q.up)
 		n.modulate.a = 0.0
-		longest = maxf(longest, _drop(n, pos(q.to), true))
-	for q in s.moved: longest = maxf(longest, _drop(pieces[q.id], pos(q.to), false))
-	await _wait(longest * 0.94)
+		_drop(n, pos(q.to), true, Board.NONE)
+	for q in s.moved: _drop(pieces[q.id], pos(q.to), false, pieces[q.id].get_meta("power", Board.NONE))
+	# Sureyle degil, taslarin inmesiyle bekle: takilan telefonda ayri saat once dolar, tas havada kalir.
+	while _falling > 0: await get_tree().process_frame
+	await _wait(0.03)
 
 
-func _drop(n: Sprite2D, to: Vector2, fresh: bool) -> float:
+func _drop(n: Sprite2D, to: Vector2, fresh: bool, p: int) -> void:
 	var cells := (to.y - n.position.y) / G
 	var d := 0.1 + 0.105 * sqrt(maxf(cells, 0.2)) * 1.25
-	var k := Vector2.ONE * 0.5 if fresh else n.scale
+	var k := Vector2.ONE * _base(p) # o anki olcek degil: ezilme efekti surerken alinirsa kalici olur
+	var old: Tween = n.get_meta("drop") if n.has_meta("drop") else null
+	if old: old.kill()
+	n.scale = k
+	_falling += 1
 	var t := n.create_tween()
+	n.set_meta("drop", t)
 	t.tween_property(n, "position", to, d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void: _falling -= 1)
 	t.tween_property(n, "scale", k * Vector2(1.1, 0.88), 0.05)
 	t.tween_property(n, "scale", k, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if fresh: n.create_tween().tween_property(n, "modulate:a", 1.0, d * 0.5).set_delay(d * 0.35)
-	return d + 0.05
 
 
 func _do_shuffle(s: Dictionary) -> void:

@@ -36,6 +36,14 @@ jobs:
           oyna tur & a=$!; oyna ek & b=$!; wait $a && wait $b; oyna 5,6,7,10
           grep -hE "HATA|SON|SCRIPT ERROR|bolum" oyna-*.log
           ! grep -E "SCRIPT ERROR|HATA" oyna-*.log
+      - name: Hizli tarama (duzgun ve takilan kare hizinda)
+        run: |
+          mkdir -p shots
+          /tmp/godot --headless --path . --fixed-fps 60 --audio-driver Dummy -s tests/play.gd -- shots cok 0 1 40 > cok1.log 2>&1 & a=$!
+          /tmp/godot --headless --path . --audio-driver Dummy -s tests/play.gd -- shots cok 7 3 60 titrek > cok2.log 2>&1 & b=$!
+          wait $a; wait $b
+          grep -hE "HATA|TOHUM|OYUN|SON" cok?.log
+          ! grep -E "SCRIPT ERROR|HATA" cok?.log
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: goruntuler, path: shots, retention-days: 7 }

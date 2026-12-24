@@ -6,6 +6,7 @@ var save: Node
 var main: Control
 var errors := 0
 var a_seed := "1"
+var jitter: RandomNumberGenerator = null # "titrek": kare suresi 0-250 ms arasinda oynar (yuk altindaki telefon)
 
 
 func _init() -> void:
@@ -26,6 +27,7 @@ func _go(a: PackedStringArray) -> void:
 	if mode == "tur": await tour()
 	elif mode == "ek": await extras()
 	elif mode == "boy": await sizes(a[2])
+	elif mode == "cok": await many(int(a[2]), int(a[3]), float(a[4]))
 	elif mode == "film":
 		a_seed = a[2]
 		await film()
@@ -34,11 +36,17 @@ func _go(a: PackedStringArray) -> void:
 	quit(1 if errors > 0 else 0)
 
 
+func _process(_dt: float) -> bool:
+	if jitter: OS.delay_msec(jitter.randi_range(0, 25) if jitter.randf() < 0.9 else jitter.randi_range(25, 60))
+	return false
+
+
 func wait(t: float) -> void:
 	await create_timer(t).timeout
 
 
 func shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
 
@@ -141,7 +149,7 @@ func play_level(id: int, shots := false) -> String:
 
 
 ## Ekrandaki taslar tahtayla ayni mi
-func check(v: Control, id: int) -> void:
+func check(v: Control, id: int, still := false) -> void:
 	var b = v.board
 	if v.pieces.size() != b.mask.count(1):
 		errors += 1
@@ -149,6 +157,10 @@ func check(v: Control, id: int) -> void:
 	for i in 56:
 		if b.mask[i] == 0: continue
 		var s: Sprite2D = v.pieces.get(b.ids[i])
+		if s != null and still and not s.scale.is_equal_approx(Vector2.ONE * v._base(b.power[i])):
+			errors += 1
+			print("HATA olcek bozuk ", id, " ", i, " ", s.scale)
+			return
 		if s == null or s.position.distance_to(Vector2((i % 7 + 0.5) * 100, (i / 7 + 0.5) * 100)) > 6.0:
 			errors += 1
 			print("HATA yer kaymis ", id, " ", i)
@@ -287,20 +299,49 @@ func film() -> void:
 	await wait(4.5)
 
 
+## Cizimsiz, hizli: --headless --fixed-fps 60 ile SANIYE boyunca rastgele bolum oynar; hata cikan tohumu yazar.
+func many(first: int, step: int, secs: float) -> void:
+	if OS.get_cmdline_user_args().has("titrek"):
+		jitter = RandomNumberGenerator.new()
+		jitter.seed = first + 1
+		Engine.time_scale = 4.0
+	var start := Time.get_ticks_msec()
+	var s := first
+	var n := 0
+	while Time.get_ticks_msec() - start < secs * 1000.0:
+		var before := errors
+		seed(s)
+		await levels(PackedStringArray([str(s % 10 + 1)]))
+		if errors > before: print("TOHUM ", s, " bolum ", s % 10 + 1)
+		s += step
+		n += 1
+	print("OYUN ", n)
+
+
 func levels(list: PackedStringArray) -> void:
 	save.d.story = true
 	for x in list:
 		var id := int(x)
 		save.d.level = id
 		main.start_level(id)
+		save.d.hammer = 3
 		await wait(1.0)
 		await shot("b%02d_bas" % id)
 		var v: Control = find("BoardView")
+		var first_moves: int = v.board.moves
 		# cekic
 		await touch(main.screen.ham.get_global_rect().get_center())
 		await touch(v.global_position + Vector2(350, 350))
+		# cekic inerken kaydirma: tahta kilitli olmali, hamle sayilmamali
+		var early: Array = v.board.find_move()
+		if not early.is_empty():
+			await swipe(v, early[0], early[1])
+			if v.board.moves != first_moves:
+				errors += 1
+				print("HATA cekic inerken hamle yapildi ", id)
 		await wait(0.4)
 		await settle(v)
+		check(v, id)
 		if save.d.hammer != 2: 
 			errors += 1
 			print("HATA cekic ", save.d.hammer)
@@ -309,9 +350,12 @@ func levels(list: PackedStringArray) -> void:
 		await settle(v)
 		save.d.shuffle = 2
 		check(v, id)
+		await wait(0.5) # ezilme efekti de bitsin
+		check(v, id, true)
 		var r := await play_level(id, true)
 		print("bolum %d %s hamle %d" % [id, r, v.board.moves])
 		await wait(2.0)
+		check(v, id, true)
 		await shot("b%02d_son_%s" % [id, r])
 		if r == "lose":
 			await click_in("LoseSheet", "+5")
