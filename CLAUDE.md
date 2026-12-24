@@ -26,9 +26,12 @@ godot --headless --export-debug "Android deneme" build/nazarella-deneme.apk
 - `.github/workflows/test.yml` her göndermede bunları çalıştırır (depo herkese açık; gizliye alınırsa Actions başlamaz ve iPhone hattı kodu indiremez).
 
 ## iPhone
-- Hat Butcee deposunda: `.github/workflows/nazarella-ios.yml` (durum | kimlik | dene | yukle | testflight). Apple anahtarları orada; bu depoyu herkese açık adresinden indirir. Yapı numarası çalışma numarasıdır, sürüm `ios/RELEASE_VERSION` = `export_presets.cfg` short_version.
+- Hat Butcee deposunda: `.github/workflows/nazarella-ios.yml` (durum | kimlik | dene | yukle | testflight | magaza). Apple anahtarları orada; bu depoyu herkese açık adresinden indirir. Yapı numarası çalışma numarasıdır, sürüm `ios/RELEASE_VERSION` = `export_presets.cfg` short_version.
 - Deneme (debug) sürümünde haritada diyar adına 5 kez dokunmak bütün bölümleri açar; mağaza sürümünde yok.
 - `NAZARELLA_DENEME=3` ortam değişkeni oyunu kendi kendine oynatır (`scripts/ui/demo.gd`, simülatör için). Açılış resmi `ios/acilis@2x/@3x.png`.
+
+- Mağaza metni ve görselleri `ios/magaza` (`metin.json`, `tr/`, `en-US/`), `magaza` işlemi yükler; incelemeye göndermez. Görseller: `play.gd -- HAM/tr vitrin 6:1:0.65p,h9,s7` ve `vitrin 35:1:0.6,64:2:0.6,97:5:0.55` (1100×2380; `HAM/en` için sonuna en), sonra `tools/store/vitrin.py HAM ios/magaza 13 13`.
+- Metinde "reklam yok" sözü verme: reklam ve satın alma sonradan eklenecek. İngilizce ABD yazımı (color).
 
 ## Görsel ve ses
 - Görseller Blender Python ile üretilir: `tools/art/beads.py`, `chars.py`, `dio.py`, `obst.py`, `obst2.py`, `bg.py`, `bg_diyar.py` → `out/`, sonra `sprites.py out assets`. Elle çizim yok.

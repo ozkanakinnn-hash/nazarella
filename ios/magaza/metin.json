@@ -1,0 +1,29 @@
+{
+ "tr": {
+  "name": "Nazarella",
+  "subtitle": "Boncuk eşleştirme macerası",
+  "privacyPolicyUrl": "https://ozkanakinnn-hash.github.io/Butcee/nazarella/gizlilik.html",
+  "supportUrl": "https://ozkanakinnn-hash.github.io/Butcee/nazarella/support.html",
+  "marketingUrl": "https://ozkanakinnn-hash.github.io/Butcee/nazarella/",
+  "keywords": "eşleştirme,bulmaca,boncuk,üçlü,patlatma,zeka,kedi,nazar,renk,macera,internetsiz,bölüm,oyun,kombo",
+  "promotionalText": "Kem Göz bütün renkleri çaldı! Boncukları eşleştir, on diyarı renklendir. Boncuk adlı ukala kedi yanında, yardım edeceğine söz vermiyor.",
+  "description": "Yüz boncukluk bir nazar kolyesi koptu, Kem Göz de dünyanın renklerini çaldı. Şimdi iş Ela'ya, Nuri Usta'ya ve burnundan kıl aldırmayan kedileri Boncuk'a düştü.\n\nEŞLEŞTİR, PATLAT, RENKLENDİR\nÜç boncuğu yan yana getir. Dört boncuk satırı süpüren cam çubuğu, beş boncuk bir rengin tamamını toplayan prizmayı getirir. İki gücü birleştir, tahtayı havaya uçur. Hedefe yaklaştıkça soluk dünya gözünün önünde renklenir.\n\n100 BÖLÜM, 10 DİYAR\nNazarköy'den yola çık; Efes, Pamukkale, Kapadokya, Nemrut, Mardin, Van, Rize ve Safranbolu'dan geçip İstanbul'a var.\n\nHER DİYARDA YENİ BİR ENGEL\nYayılan kireç, uçmak isteyen balonlar, toprak altında taş başlar, telkâri kafesler, yerinde durmayan Van kedileri, sis ve kilitli sandıklar. Sonunda da Kem Göz'ün ta kendisi.\n\nGÜLDÜREN BİR HİKÂYE\nHer diyarın sonunda Kem Göz'ün başına başka bir iş gelir.\n\nSENİ BEKLETMEZ\n• Can yok, bekleme süresi yok: istediğin kadar dene\n• İnternetsiz oynanır\n• Hesap açmak gerekmez\n• Türkçe ve İngilizce"
+ },
+ "en-US": {
+  "name": "Nazarella",
+  "subtitle": "Match beads, beat Grim Eye",
+  "privacyPolicyUrl": "https://ozkanakinnn-hash.github.io/Butcee/nazarella/privacy.html",
+  "supportUrl": "https://ozkanakinnn-hash.github.io/Butcee/nazarella/support.html",
+  "marketingUrl": "https://ozkanakinnn-hash.github.io/Butcee/nazarella/",
+  "keywords": "match 3,puzzle,beads,blast,cat,offline,evil eye,adventure,gem,jewel,brain,casual,combo,story,levels",
+  "promotionalText": "Grim Eye stole every color! Match beads and bring ten lands back to life. Boncuk the cat is by your side. She makes no promises about helping.",
+  "description": "A lucky necklace of one hundred beads has snapped, and Grim Eye has stolen the colors of the world. It is up to Ela, Master Nuri and their very opinionated cat, Boncuk, to get them back.\n\nMATCH, BLAST, COLOR\nLine up three beads. Match four for a glass rod that sweeps a line, or five for a prism that collects a whole color. Combine two powers and blow the board wide open. The faded world fills with color as you get closer to the goal.\n\n100 LEVELS, 10 LANDS\nSet off from Bead Village and travel through Ephesus, Pamukkale, Cappadocia, Mount Nemrut, Mardin, Van, Rize and Safranbolu, all the way to Istanbul.\n\nA NEW TWIST IN EVERY LAND\nSpreading limescale, balloons that want to fly, stone heads under the soil, silver cages, cats that never sit still, fog and locked chests. And at the very end, Grim Eye himself.\n\nA STORY THAT MAKES YOU SMILE\nAt the end of every land, something new goes wrong for Grim Eye.\n\nNO WAITING AROUND\n• No lives and no timers: try as often as you like\n• Plays offline\n• No account needed\n• English and Turkish"
+ },
+ "copyright": "2026 akin ai game",
+ "categories": [
+  "GAMES",
+  "GAMES_PUZZLE",
+  "GAMES_CASUAL"
+ ],
+ "reviewNotes": "Nazarella is an original single-player match-3 puzzle game made with Godot. All characters, art, music and levels are our own.\n\nNo account or sign-in is needed. This version contains no ads, no in-app purchases, no analytics and makes no network requests. \"Coins\" are earned only by playing and cannot be bought.\n\nHow to test:\n1. Launch the game and tap through the short opening story.\n2. On the map tap the yellow Level 1 button, then Start. A hand shows the first moves: swipe a bead to a neighboring cell to line up three.\n3. Match four or five beads to create power pieces; tap a power piece or swap two of them to use it.\n4. If the moves run out, the sheet offers 5 extra moves for coins earned in the game, a retry, or the map.\n5. Levels unlock in order (100 levels, 10 lands). Language, music and sound are in Settings (gear icon on the map).\n\nThe device language selects the game language on first launch (English is included)."
+}

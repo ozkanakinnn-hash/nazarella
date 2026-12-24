@@ -30,6 +30,7 @@ func _go(a: PackedStringArray) -> void:
 	elif mode == "cok": await many(int(a[2]), int(a[3]), float(a[4]))
 	elif mode == "bak": await look(a[2].split(","), int(a[3]) if a.size() > 3 and a[3].is_valid_int() else 3)
 	elif mode == "diyar": await regions(a[2].split(","))
+	elif mode == "vitrin": await vitrin(a[2].split(","))
 	elif mode == "film":
 		a_seed = a[2]
 		await film()
@@ -326,6 +327,54 @@ func film() -> void:
 	save.d.level = 11
 	main.show_region()
 	await wait(4.5)
+
+
+## Magaza goruntuleri. "vitrin 5:3:0.7,35:1:0.6p" = bolum:tohum:ilerleme (p: guc patlarken art arda kareler), "h3" harita, "s7" diyar sonu
+func vitrin(list: PackedStringArray) -> void:
+	save.d.merge({"story": true, "coins": 340, "seen": {}}, true)
+	for r in range(1, 11): save.d.seen[str(r)] = true
+	for x in list:
+		if x[0] == "h":
+			save.d.level = int(x.substr(1)) * 10 - 1
+			main.show_map(false)
+			await wait(2.0)
+			await shot("v_" + x)
+			continue
+		if x[0] == "s":
+			save.d.level = int(x.substr(1)) * 10 + 1
+			save.d.ends = {}
+			main.show_region(int(x.substr(1)))
+			await wait(3.6)
+			await shot("v_" + x)
+			continue
+		var p := x.split(":")
+		var burst := p[2].ends_with("p")
+		save.d.level = int(p[0])
+		seed(int(p[1]))
+		main.start_level(int(p[0]))
+		await wait(0.9)
+		var v: Control = find("BoardView")
+		Engine.time_scale = 5.0
+		while v.board.over == "" and v.board.progress() < float(p[2].trim_suffix("p")):
+			var m: Array = v.board.find_move()
+			if m.is_empty(): break
+			await swipe(v, m[0], m[1])
+			await settle(v)
+		await wait(4.0)
+		Engine.time_scale = 1.0
+		await shot("v_%s_%s" % [p[0], p[1]])
+		if burst:
+			Engine.time_scale = 0.35
+			var best := [0, 0, 0]
+			for i in 56:
+				for j in [i + 1, i + 7]:
+					if j < 56 and (j == i + 7 or i % 7 < 6) and v.board.movable(i) and v.board.movable(j) and mini(v.board.power[i], v.board.power[j]) > 0 and v.board.power[i] + v.board.power[j] > best[0]:
+						best = [v.board.power[i] + v.board.power[j], i, j]
+			if best[0] > 0: swipe(v, best[1], best[2])
+			for k in 22:
+				await wait(0.06)
+				await shot("v_%s_%s_%02d" % [p[0], p[1], k])
+			Engine.time_scale = 1.0
 
 
 ## Cizimsiz, hizli: --headless --fixed-fps 60 ile SANIYE boyunca rastgele bolum oynar; hata cikan tohumu yazar.
