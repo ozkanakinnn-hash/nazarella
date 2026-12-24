@@ -16,10 +16,11 @@ Jeton ekonomisi çalışıyor. Bölüm kazanınca 20 + kalan hamle başına 5 (e
 
 | Ne zaman | Ne |
 |---|---|
-| Şimdi, 1–30. bölümler | Para yok. Oyuncular sevip devam ediyor mu, ona bakılır |
-| İlk TestFlight sonrası | Ödüllü video (AdMob) |
-| App Store'a çıkarken | Jeton paketleri, başlangıç paketi, reklamsız |
-| Yayından sonra | Sayılara göre fiyat, ikinci 100 bölüm |
+| 1.0 (ilk App Store sürümü) | Para yok, reklam yok. Onay kolay olur, oyuncular sevip devam ediyor mu ona bakılır |
+| 1.1 | Ödüllü video (AdMob), jeton paketleri, başlangıç paketi, reklamsız |
+| 1.2 | Gerekirse 20. bölümden sonra seyrek bölüm arası reklam; sayılara göre fiyat, ikinci 100 bölüm |
+
+1.1 çıkmadan önce değişecekler: gizlilik sayfası, App Privacy yanıtları, mağaza metnindeki "internetsiz" satırı, inceleme notu.
 
 ## Örnek hesap (tahmin değil, varsayımla aritmetik)
 
