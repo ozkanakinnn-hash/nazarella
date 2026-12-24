@@ -3,7 +3,7 @@
 **Nazarella**: üçlü eşleştirme oyunu, önce iPhone. Hikâye ve 100 bölüm `docs/PLAN.md`, gelir `docs/GELIR.md`.
 
 ## Temel
-- Godot 4.7.2, GL Compatibility, dikey 780×1688 (telefon noktasının 2 katı). Paket kimliği `akin.ai6` (ilk mağaza yüklemesinden sonra değişmez).
+- Godot 4.7.2, GL Compatibility, dikey 780×1688 (telefon noktasının 2 katı). Paket kimliği `akin.ai7` (ilk mağaza yüklemesinden sonra değişmez).
 - `scripts/core/board.gd` kuralların tamamı, ekran bilmez; her hamle adım listesi döndürür (`swap, combo, convert, clear, fall, shuffle, fiesta, end`). `scripts/ui/board_view.gd` bu adımları oynatır. Yeni engel önce burada ve `tests/run.gd`'de yazılır.
 - Bölümler `data/levels.json`: `map` 8 satır × 7 sütun (`o` hücre, `.` boşluk, `a` kül, `A` iki kat kül), `board` öğretici başlangıç dizilimi (`?` rastgele, sayı `Board.KINDS` sırası), `powers` hazır güçler.
 - Metinler `scripts/core/texts.gd` içinde [Türkçe, İngilizce]. Kedi (Boncuk) komik ve kısa konuşur.

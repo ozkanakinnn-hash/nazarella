@@ -3,11 +3,11 @@ config_version=5
 
 [application]
 config/name="Nazarella"
-config/version="0.1.0"
+config/version="1.0.0"
 config/icon="res://assets/icon.png"
 run/main_scene="res://scenes/main.tscn"
 boot_splash/show_image=false
-boot_splash/bg_color=Color(0.09, 0.275, 0.878, 1)
+boot_splash/bg_color=Color(0.749, 0.878, 0.969, 1)
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/quit_on_go_back=false
 
@@ -33,3 +33,8 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.875, 0.898, 0.933, 1)
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/max_log_files=3

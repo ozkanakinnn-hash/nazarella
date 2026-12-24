@@ -1,0 +1,46 @@
+class_name Demo
+extends Node
+## Simulator denemesi: NAZARELLA_DENEME=bolum verilince hikayeyi gecer, bolumu kendi oynar,
+## ekranla tahtayi karsilastirir ve sonucu gunluge yazar.
+
+func _ready() -> void:
+	Save.d.story = false
+	_run()
+
+
+func _wait(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _run() -> void:
+	var id := clampi(int(OS.get_environment("NAZARELLA_DENEME")), 1, Levels.count())
+	await _wait(14.0)
+	print("DENEME hikaye")
+	(Main.me.screen as Story).advance()
+	await _wait(8.0)
+	Save.d.story = true
+	Save.d.level = id
+	Main.me.show_map()
+	await _wait(8.0)
+	print("DENEME harita")
+	Main.me.start_level(id)
+	await _wait(6.0)
+	var g := Main.me.screen as Game
+	print("DENEME bolum ", id)
+	while g.board.over == "":
+		while g.view.busy: await _wait(0.2)
+		if g.board.over != "": break
+		var m := g.board.find_move()
+		var before := g.board.moves
+		var power := -1
+		for i in Board.N:
+			if g.board.power[i] != Board.NONE: power = i
+		if power >= 0 and (before % 2 == 0 or m.is_empty()): g.view._tap(power)
+		else: g.view._swap(m[0], m[1])
+		await _wait(0.3)
+		while g.view.busy: await _wait(0.2)
+		var same := g.view.pieces.size() == g.board.mask.count(1)
+		for i in Board.N:
+			if g.board.mask[i] and (not g.view.pieces.has(g.board.ids[i]) or g.view.pieces[g.board.ids[i]].position.distance_to(BoardView.pos(i)) > 6.0): same = false
+		print("DENEME hamle ", before, " -> ", g.board.moves, " tahta ", "ayni" if same else "FARKLI")
+	print("DENEME sonuc ", g.board.over, " kare/sn ", Engine.get_frames_per_second())

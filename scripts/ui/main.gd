@@ -21,6 +21,8 @@ func _ready() -> void:
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	create_tween().tween_property(veil, "color:a", 0.0, 0.4)
+	print("NAZARELLA ", ProjectSettings.get_setting("application/config/version"), " ekran ", view_size, " ust ", roundi(top))
+	if OS.has_environment("NAZARELLA_DENEME"): add_child(Demo.new()) # yalniz simulator/masaustu: telefonda ortam degiskeni verilemez
 	if Save.d.story: show_map(false)
 	else: show_story()
 
