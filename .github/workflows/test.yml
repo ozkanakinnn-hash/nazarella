@@ -1,7 +1,7 @@
 name: Kontrol
+# Gizli depoda Actions dakikasi yok (hesap odeme siniri): simdilik elle baslatilir.
+# Depo herkese acik olunca ya da odeme acilinca "push" geri eklenir.
 on:
-  push:
-    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
 concurrency:
   group: kontrol-${{ github.ref }}

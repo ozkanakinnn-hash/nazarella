@@ -18,7 +18,7 @@ godot --headless -s tests/bot.gd -- 300 7,8               # zorluk: bölüm baş
 xvfb-run -a -s "-screen 0 800x1720x24" godot --path . --resolution 780x1688 --audio-driver Dummy -s tests/play.gd -- KLASOR tur   # gerçek dokunuşla; ayrıca: ek | boy ETIKET | 5,6,7 | sonuna en
 godot --headless --export-debug "Android deneme" build/nazarella-deneme.apk
 ```
-- `.github/workflows/test.yml` bunların hepsini her gönderimde çalıştırır, görüntüleri saklar.
+- `.github/workflows/test.yml` bunların hepsini çalıştırır, ama gizli depoda Actions başlamıyor (hesap ödeme sınırı); o zamana kadar göndermeden önce burada çalıştır.
 
 ## Görsel ve ses
 - Görseller Blender Python ile üretilir: `tools/art/beads.py`, `chars.py`, `dio.py`, `obst.py`, `bg.py` → `out/`, sonra `sprites.py out assets`. Elle çizim yok.

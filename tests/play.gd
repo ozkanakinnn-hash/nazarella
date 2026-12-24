@@ -5,6 +5,7 @@ var out := ""
 var save: Node
 var main: Control
 var errors := 0
+var a_seed := "1"
 
 
 func _init() -> void:
@@ -25,6 +26,9 @@ func _go(a: PackedStringArray) -> void:
 	if mode == "tur": await tour()
 	elif mode == "ek": await extras()
 	elif mode == "boy": await sizes(a[2])
+	elif mode == "film":
+		a_seed = a[2]
+		await film()
 	else: await levels(mode.split(","))
 	print("SON hata=", errors)
 	quit(1 if errors > 0 else 0)
@@ -267,6 +271,20 @@ func sizes(tag: String) -> void:
 	main.screen.open_pause()
 	await wait(0.6)
 	await shot("boy_%s_4" % tag)
+
+
+## Tanitim kaydi: godot --write-movie dosya.avi --fixed-fps 30 ...
+func film() -> void:
+	save.d.story = true
+	seed(int(a_seed))
+	save.d.level = 7
+	main.start_level(7)
+	await wait(1.6)
+	print("film ", a_seed, " ", await play_level(7))
+	await wait(3.0)
+	save.d.level = 11
+	main.show_region()
+	await wait(4.5)
 
 
 func levels(list: PackedStringArray) -> void:
