@@ -21,7 +21,7 @@ godot --headless --path . --fixed-fps 60 --audio-driver Dummy -s tests/play.gd -
 godot --headless --path . --audio-driver Dummy -s tests/play.gd -- KLASOR cok 7 3 60 titrek           # duzensiz kare suresi (takilan telefon)
 godot --headless --export-debug "Android deneme" build/nazarella-deneme.apk
 ```
-- `.github/workflows/test.yml` bunların hepsini çalıştırır, ama gizli depoda Actions başlamıyor (hesap ödeme sınırı); o zamana kadar göndermeden önce burada çalıştır.
+- `.github/workflows/test.yml` her göndermede bunları çalıştırır (depo herkese açık; gizliye alınırsa Actions başlamaz ve iPhone hattı kodu indiremez).
 
 ## iPhone
 - Hat Butcee deposunda: `.github/workflows/nazarella-ios.yml` (durum | kimlik | dene | yukle | testflight). Apple anahtarları orada; bu depoyu herkese açık adresinden indirir. Yapı numarası çalışma numarasıdır, sürüm `ios/RELEASE_VERSION` = `export_presets.cfg` short_version.
