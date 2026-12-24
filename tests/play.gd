@@ -27,6 +27,7 @@ func _go(a: PackedStringArray) -> void:
 	if mode == "tur": await tour()
 	elif mode == "ek": await extras()
 	elif mode == "dukkan": await store_tour()
+	elif mode == "urun": await products()
 	elif mode == "boy": await sizes(a[2])
 	elif mode == "cok": await many(int(a[2]), int(a[3]), float(a[4]))
 	elif mode == "bak": await look(a[2].split(","), int(a[3]) if a.size() > 3 and a[3].is_valid_int() else 3)
@@ -304,6 +305,20 @@ func want(cond: bool, name: String) -> void:
 	if cond: return
 	errors += 1
 	print("HATA ", name, " jeton=", save.d.coins, " cekic=", save.d.hammer)
+
+
+## App Store Connect urun gorseli: dukkan, magazadaki dolar fiyatlariyla
+func products() -> void:
+	save.d.story = true
+	save.d.level = 7
+	var shop: Node = root.get_node("Shop")
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://ios/magaza/urunler.json"))
+	for p in j.urunler: shop.products[p.id].display_price = "$" + p.fiyat
+	main.show_map(false)
+	await wait(0.6)
+	await click("Coins")
+	await wait(0.8)
+	await shot("urunler")
 
 
 ## Dukkan, gunun hediyesi, videoyla devam ve iki kat jeton: gercek dokunusla

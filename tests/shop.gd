@@ -45,6 +45,15 @@ func _go() -> void:
 	var kit: Object = Fake.new()
 	shop.attach(kit)
 	ok(shop.available() and shop.shelf().size() == 4, "dort paket rafta")
+	# App Store Connect listesi oyundaki dukkanla ayni (kimlik sonradan degismez)
+	var sold: Dictionary = {}
+	for p in JSON.parse_string(FileAccess.get_file_as_string("res://ios/magaza/urunler.json")).urunler:
+		sold[p.id] = p
+		var pack: Dictionary = shop.PACKS.get(p.id, {})
+		var digits: String = "".join(Array(p.metin["en-US"][1].split("")).filter(func(c: String) -> bool: return c in "0123456789 "))
+		ok(int(digits.strip_edges().split(" ")[0]) == pack.get("coins", -1), "urun metni pakete uyar " + p.id)
+		for l in ["tr", "en-US"]: ok(p.metin[l][0].length() <= 30 and p.metin[l][1].length() <= 45, "metin siniri " + p.id)
+	ok(sold.keys().size() == 4 and sold.has_all(shop.PACKS.keys()), "urun kimlikleri ayni")
 	# her paket tam karsiligini verir
 	var want := {"akin.ai7.jeton300": [300, 0, 0], "akin.ai7.jeton1000": [1000, 0, 0], "akin.ai7.jeton4000": [4000, 0, 0], "akin.ai7.baslangic": [500, 5, 5]}
 	for id in want:

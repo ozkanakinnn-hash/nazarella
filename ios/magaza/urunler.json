@@ -1,0 +1,15 @@
+{
+  "gorsel": "urunler.jpg",
+  "not": "Consumable item. Where to find it: on the map screen, tap the coin counter at the top right to open the Coin shop. Coins buy 5 extra moves, hammers and shuffles. No level requires a purchase. No account is needed.",
+  "urunler": [
+    {"id": "akin.ai7.jeton300", "ad": "300 Jeton", "tur": "CONSUMABLE", "fiyat": "0.99",
+     "metin": {"tr": ["300 Jeton", "Kesene 300 jeton ekler."], "en-US": ["300 Coins", "Adds 300 coins to your purse."]}},
+    {"id": "akin.ai7.baslangic", "ad": "Baslangic Paketi", "tur": "CONSUMABLE", "fiyat": "1.99",
+     "ek_not": "Starter pack: 500 coins, 5 hammers and 5 shuffles. The shop hides it after it has been bought.",
+     "metin": {"tr": ["Başlangıç Paketi", "500 jeton, 5 çekiç ve 5 karıştırma."], "en-US": ["Starter Pack", "500 coins, 5 hammers and 5 shuffles."]}},
+    {"id": "akin.ai7.jeton1000", "ad": "1000 Jeton", "tur": "CONSUMABLE", "fiyat": "2.99",
+     "metin": {"tr": ["1.000 Jeton", "Kesene 1.000 jeton ekler."], "en-US": ["1,000 Coins", "Adds 1,000 coins to your purse."]}},
+    {"id": "akin.ai7.jeton4000", "ad": "4000 Jeton", "tur": "CONSUMABLE", "fiyat": "9.99",
+     "metin": {"tr": ["4.000 Jeton", "Kesene 4.000 jeton ekler."], "en-US": ["4,000 Coins", "Adds 4,000 coins to your purse."]}}
+  ]
+}
