@@ -51,6 +51,14 @@ static func label(text: String, size: int, color := INK, display := false, align
 	return l
 
 
+## Tek satirlik yaziyi genislige sigana kadar kucultur
+static func fit(l: Label, width: float) -> Label:
+	var s := l.get_theme_font_size("font_size")
+	while s > 20 and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width: s -= 2
+	l.add_theme_font_size_override("font_size", s)
+	return l
+
+
 static func wrap(l: Label, width: float) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = width
@@ -106,3 +114,10 @@ static func set_fade(node: CanvasItem, v: float, time := 0.0) -> void:
 	else:
 		var from: float = m.get_shader_parameter("fade") if m.get_shader_parameter("fade") != null else 0.0
 		node.create_tween().tween_method(func(x: float) -> void: m.set_shader_parameter("fade", x), from, v, time)
+
+
+## Hedef resmini w genisligindeki kutunun ortasina koyar (engeller biraz kucuk)
+static func goal_image(k: String, w: float) -> TextureRect:
+	var kk := w if Board.KINDS.has(k) else w * 0.82
+	var t := image(Journey.goal_art(k), kk, kk)
+	return t

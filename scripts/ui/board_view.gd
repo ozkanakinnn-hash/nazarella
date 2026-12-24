@@ -17,6 +17,13 @@ var _falling := 0
 var mode := ""
 var pieces := {}
 var ash_nodes := {}
+var head_nodes := {}
+var block_nodes := {}
+var lock_nodes := {}
+var fog_nodes := {}
+var kem_badge: Label
+var head_layer := Control.new()
+var over_layer := Control.new()   # taslarin ustunde duran engeller
 var ash_layer := Control.new()
 var piece_layer := Node2D.new()
 var fx_layer := Node2D.new()
@@ -35,8 +42,10 @@ var tutorial := false
 func setup(b: Board) -> void:
 	board = b
 	size = Vector2(Board.W * G, Board.H * G)
-	for l in [ash_layer, piece_layer, ring, fx_layer, shards, hand]: add_child(l)
-	ash_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	for l in [head_layer, ash_layer, piece_layer, ring, over_layer, fx_layer, shards, hand]: add_child(l)
+	for l in [head_layer, ash_layer, over_layer]: l.mouse_filter = MOUSE_FILTER_IGNORE
+	over_layer.z_index = 2
+	for l in [fx_layer, shards, hand]: l.z_index = 3
 	ring.texture = load("res://assets/fx/ring.webp")
 	ring.scale = Vector2.ONE * 0.44
 	ring.modulate = Color(Ui.COBALT, 0.9)
@@ -47,8 +56,68 @@ func setup(b: Board) -> void:
 	for i in Board.N:
 		if board.mask[i] == 0: continue
 		if board.ash[i] > 0: _add_ash(i)
-		_spawn(board.ids[i], board.kind[i], board.power[i], pos(i))
+		if board.ids[i] > 0: _spawn(board.ids[i], board.kind[i], board.power[i], pos(i))
+		if board.block[i] == Board.KEM and board.root[i] == i: _add_kem(i)
+		elif board.block[i] != Board.FREE and board.block[i] != Board.KEM: _add_block(i)
+		if board.lock[i] > 0: lock_nodes[i] = _over("obstacles/kafes", i, 104)
+		if board.lock[i] > 1: lock_nodes[i].modulate = Color(0.55, 0.6, 0.78)
+		if board.fog[i] > 0: fog_nodes[i] = _over("obstacles/sis", i, 128)
+	for n in board.heads.size():
+		var h := Ui.image("obstacles/bas", 150)
+		head_layer.add_child(h)
+		h.position = pos(board.heads[n].cells[0]) + Vector2(G, G) / 2 - h.size / 2
+		head_nodes[n] = h
 	queue_redraw()
+
+
+func _over(art: String, i: int, w: float) -> TextureRect:
+	var t := Ui.image(art, w)
+	t.position = pos(i) - t.size / 2
+	over_layer.add_child(t)
+	return t
+
+
+func _add_block(i: int) -> void:
+	var art := "sandik"
+	match board.block[i]:
+		Board.MARBLE: art = "mermer" if board.hp[i] < 2 else "mermer_saglam"
+		Board.LIME: art = "kirec"
+	block_nodes[i] = _over("obstacles/" + art, i, 104 if art != "sandik" else 98)
+
+
+func _add_kem(i: int) -> void:
+	var t := Ui.image("characters/kem", 236)
+	t.position = pos(i) + Vector2(G, G) / 2 - t.size / 2
+	over_layer.add_child(t)
+	block_nodes[i] = t
+	var sway := t.create_tween().set_loops()
+	sway.tween_property(t, "rotation", 0.05, 0.8).set_trans(Tween.TRANS_SINE)
+	sway.tween_property(t, "rotation", -0.05, 0.8).set_trans(Tween.TRANS_SINE)
+	kem_badge = Ui.label(str(board.kem_in()), 40, Color.WHITE, true)
+	kem_badge.add_theme_stylebox_override("normal", Ui.box(Ui.RED, 32))
+	Ui.put(over_layer, kem_badge, pos(i).x + G + 6, pos(i).y - 50, 62, 62)
+
+
+## Engele dokununca sallanir, kedi ne yapilacagini soyler
+func _stuck(i: int) -> void:
+	var n: Control = null
+	var what := ""
+	if board.fog[i] > 0:
+		n = fog_nodes.get(i)
+		what = "sis"
+	elif board.block[i] != Board.FREE:
+		n = block_nodes.get(board.root[i] if board.block[i] == Board.KEM else i)
+		what = ["", "mermer", "kirec", "sandik", "kem"][board.block[i]]
+	elif board.lock[i] > 0:
+		n = lock_nodes.get(i)
+		what = "telkari"
+	elif board.kind[i] >= Board.ITEM:
+		what = Board.ITEMS[board.kind[i]]
+	Sfx.play("no", -10.0)
+	if n:
+		var t := n.create_tween()
+		for a in [0.09, -0.09, 0.05, 0.0]: t.tween_property(n, "rotation", a, 0.05)
+	react.emit("how_" + what)
 
 
 static func pos(i: int) -> Vector2:
@@ -56,9 +125,9 @@ static func pos(i: int) -> Vector2:
 
 
 func _add_ash(i: int) -> void:
-	var t := Ui.image("obstacles/kul", G)
+	var t := Ui.image("obstacles/" + (("toprak_sert" if board.ash[i] > 1 else "toprak") if board.soil else "kul"), G)
 	t.position = pos(i) - Vector2(G, G) / 2
-	if board.ash[i] > 1: t.modulate = Color(0.5, 0.52, 0.6)
+	if board.ash[i] > 1 and not board.soil: t.modulate = Color(0.5, 0.52, 0.6)
 	ash_layer.add_child(t)
 	ash_nodes[i] = t
 
@@ -73,11 +142,24 @@ func _spawn(id: int, k: int, p: int, at: Vector2) -> Sprite2D:
 
 
 func _dress(s: Sprite2D, k: int, p: int) -> void:
-	s.texture = load("res://assets/beads/%s.webp" % (TEX[p] if p != Board.NONE else Board.KINDS[k]))
+	s.texture = load("res://assets/%s.webp" % art(k, p))
 	s.rotation = PI / 2 if p == Board.COL else 0.0
 	s.scale = Vector2.ONE * _base(p)
 	s.z_index = 1 if p != Board.NONE else 0
 	s.set_meta("power", p)
+
+
+static func art(k: int, p: int) -> String:
+	if k >= Board.ITEM: return "obstacles/" + Board.ITEMS[k]
+	return "beads/" + (TEX[p] if p != Board.NONE else Board.KINDS[k])
+
+
+## Kem Goz'un soldurdugu boncuk: gri camdan bakar, bicimi belli olur
+func _gray(s: Sprite2D, on: bool, time := 0.3) -> void:
+	if on and s.material == null: s.material = Ui.gray_material()
+	if s.material == null: return
+	Ui.set_fade(s, 1.0 if on else 0.0, time)
+	s.create_tween().tween_property(s, "modulate", Color(0.86, 0.88, 0.94) if on else Color.WHITE, time)
 
 
 func _base(p: int) -> float:
@@ -130,6 +212,9 @@ func _gui_input(e: InputEvent) -> void:
 			if busy: return
 			_press = _cell(e.position)
 			_press_at = e.position
+			if _press >= 0 and mode == "" and not board.movable(_press):
+				_stuck(_press)
+				_press = -1
 			if _press >= 0 and mode == "":
 				var s: Sprite2D = pieces[board.ids[_press]]
 				s.create_tween().tween_property(s, "scale", Vector2.ONE * _base(board.power[_press]) * 1.12, 0.07)
@@ -147,7 +232,9 @@ func _gui_input(e: InputEvent) -> void:
 		_rest(a)
 		var c := a % Board.W + (int(signf(d.x)) if absf(d.x) >= absf(d.y) else 0)
 		var r := a / Board.W + (int(signf(d.y)) if absf(d.y) > absf(d.x) else 0)
-		if board.inside(r, c): _swap(a, Board.at(r, c))
+		if board.inside(r, c):
+			if board.movable(Board.at(r, c)): _swap(a, Board.at(r, c))
+			else: _stuck(Board.at(r, c))
 
 
 func _rest(i: int) -> void:
@@ -255,6 +342,10 @@ func _run(steps: Array) -> void:
 			"fall": await _do_fall(s)
 			"shuffle": await _do_shuffle(s)
 			"fiesta": await _do_fiesta(s)
+			"spread": await _do_spread(s)
+			"jump": await _do_jump(s)
+			"fade": await _do_fade(s)
+	if is_instance_valid(kem_badge): kem_badge.text = str(board.kem_in())
 	busy = false
 	settled.emit()
 	if board.over != "": finished.emit(board.over)
@@ -378,12 +469,35 @@ func _do_clear(s: Dictionary) -> void:
 		t.tween_callback(func() -> void:
 			shards.burst(pos(a.i), Color("8b93a5"), 5, 0.7)
 			Sfx.play("ash", -7.0))
-		if a.left > 0: t.tween_property(n, "modulate", Color.WHITE, 0.2)
+		if a.left > 0:
+			if board.soil: t.tween_callback(func() -> void: n.texture = load("res://assets/obstacles/toprak.webp"))
+			t.tween_property(n, "modulate", Color.WHITE, 0.2)
 		else:
 			ash_nodes.erase(a.i)
 			t.tween_property(n, "modulate:a", 0.0, 0.18)
 			t.parallel().tween_property(n, "scale", Vector2.ONE * 1.3, 0.18)
 			t.tween_callback(n.queue_free)
+	for b in s.block: longest = maxf(longest, _hit_block(b, delay.get(b.i, 0.0)))
+	for b in s.lock:
+		longest = maxf(longest, delay.get(b.i, 0.0))
+		_break(lock_nodes, b.i, delay.get(b.i, 0.0), Color("dfe6f2"), "lock", b.left > 0)
+	for i in s.fog:
+		longest = maxf(longest, delay.get(i, 0.0))
+		_break(fog_nodes, i, delay.get(i, 0.0), Color.WHITE, "puff")
+	for b in s.color:
+		if pieces.has(b.id): _gray(pieces[b.id], false)
+	for b in s.items: longest = maxf(longest, _take(b, delay.get(b.i, 0.0)))
+	for n in s.heads:
+		var h: TextureRect = head_nodes[n]
+		h.z_index = 4
+		Sfx.play("make", -2.0)
+		_flash(h.position + h.size / 2, 3.4, Color("ffe0a0"))
+		var t := h.create_tween()
+		t.tween_property(h, "scale", Vector2.ONE * 1.25, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_callback(func() -> void: goal_hit.emit("bas", h.global_position + h.size / 2, 0.0))
+		t.tween_property(h, "scale", Vector2.ZERO, 0.16)
+		t.tween_callback(h.queue_free)
+		longest = maxf(longest, 0.3)
 	if not s.made.is_empty(): Sfx.play("make", -5.0)
 	for m in s.made:
 		var node: Sprite2D = pieces[m.id]
@@ -394,6 +508,145 @@ func _do_clear(s: Dictionary) -> void:
 		_flash(pos(m.i), 1.6, Color("fff0b0"))
 	goals_changed.emit(s.goals, s.progress)
 	await _wait(longest + 0.16)
+
+
+## Uste konan engeli kirar ya da bir kat inceltir
+func _break(nodes: Dictionary, i: int, d: float, c: Color, sound: String, stays := false) -> void:
+	var n: TextureRect = nodes.get(i)
+	if n == null: return
+	if not stays: nodes.erase(i)
+	var t := n.create_tween()
+	if d > 0.0: t.tween_interval(d)
+	t.tween_callback(func() -> void:
+		shards.burst(pos(i), c, 5 if stays else 9, 0.8)
+		Sfx.play(sound, -6.0))
+	if stays:
+		t.tween_property(n, "modulate", Color.WHITE, 0.15)
+		t.parallel().tween_property(n, "scale", Vector2.ONE * 1.12, 0.07)
+		t.tween_property(n, "scale", Vector2.ONE, 0.12)
+	else:
+		t.tween_property(n, "scale", Vector2.ONE * 1.25, 0.14)
+		t.parallel().tween_property(n, "modulate:a", 0.0, 0.16)
+		t.tween_callback(n.queue_free)
+
+
+func _hit_block(b: Dictionary, d: float) -> float:
+	var i: int = b.i
+	match int(b.type):
+		Board.MARBLE:
+			_break(block_nodes, i, d, Color("f3f6fb"), "stone", b.left > 0)
+			if b.left > 0: _later(d, func() -> void: if block_nodes.has(i): block_nodes[i].texture = load("res://assets/obstacles/mermer.webp"))
+		Board.LIME: _break(block_nodes, i, d, Color("dff6fb"), "ash")
+		Board.CHEST:
+			_break(block_nodes, i, d + 0.1, Color("ffcf4a"), "chest")
+			var s := _spawn(b.id, 0, b.p, pos(i))
+			var k := s.scale
+			s.scale = Vector2.ZERO
+			var t := s.create_tween()
+			t.tween_interval(d + 0.16)
+			t.tween_property(s, "scale", k, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_later(d + 0.12, func() -> void: _flash(pos(i), 2.6, Color("ffe08a")))
+			return d + 0.34
+		Board.KEM:
+			var n: TextureRect = block_nodes.get(i)
+			if n == null: return d
+			var mid := pos(i) + Vector2(G, G) / 2
+			_later(d, func() -> void:
+				shards.burst(mid, Color("8b93a5"), 8)
+				Sfx.play("stone", -8.0))
+			var t := n.create_tween()
+			if d > 0.0: t.tween_interval(d)
+			t.tween_property(n, "scale", Vector2(1.14, 0.84), 0.06)
+			t.tween_property(n, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if b.left <= 0:
+				block_nodes.erase(i)
+				kem_badge.hide()
+				t.tween_callback(func() -> void:
+					shards.burst(mid, Color("8b93a5"), 30, 1.5)
+					Sfx.play("kem", -4.0)
+					Sfx.play("boom", -4.0))
+				t.tween_property(n, "scale", Vector2.ZERO, 0.2)
+				t.tween_callback(n.queue_free)
+				return d + 0.4
+	return d
+
+
+## Balon ucar, kedi mamasina kosar, anahtar sandiga gider
+func _take(b: Dictionary, d: float) -> float:
+	var n: Sprite2D = pieces.get(b.id)
+	if n == null: return d
+	pieces.erase(b.id)
+	n.z_index = 5
+	var t := n.create_tween()
+	if d > 0.0: t.tween_interval(d)
+	match int(b.k):
+		Board.BALLOON:
+			t.tween_callback(func() -> void: Sfx.play("puff", -5.0))
+			t.tween_property(n, "position:y", n.position.y - 190.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			t.tween_callback(func() -> void: goal_hit.emit("balon", n.global_position, 0.0))
+			t.tween_callback(n.queue_free)
+			return d + 0.12
+		Board.CAT:
+			t.tween_callback(func() -> void:
+				Sfx.play("meow_short", -8.0)
+				goal_hit.emit("kedi", n.global_position, 0.0))
+			t.tween_property(n, "scale", Vector2.ONE * 0.7, 0.1)
+			t.tween_property(n, "scale", Vector2.ZERO, 0.12)
+			t.tween_callback(n.queue_free)
+		Board.KEY:
+			t.tween_callback(func() -> void: Sfx.play("coin", -6.0))
+			t.tween_property(n, "scale", Vector2.ONE * 0.75, 0.1)
+			t.parallel().tween_property(n, "rotation", 1.2, 0.2)
+			t.tween_property(n, "scale", Vector2.ZERO, 0.1)
+			t.tween_callback(n.queue_free)
+	return d
+
+
+## Kirec komsu boncugu kaplar
+func _do_spread(s: Dictionary) -> void:
+	var n: Sprite2D = pieces.get(s.id)
+	pieces.erase(s.id)
+	Sfx.play("puff", -4.0)
+	if n:
+		var t := n.create_tween()
+		t.tween_property(n, "scale", Vector2.ZERO, 0.18)
+		t.tween_callback(n.queue_free)
+	block_nodes[s.i] = _over("obstacles/kirec", s.i, 104)
+	block_nodes[s.i].scale = Vector2.ZERO
+	var g := create_tween()
+	g.tween_property(block_nodes[s.i], "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	react.emit("spread")
+	goals_changed.emit(s.goals, board.progress())
+	await g.finished
+
+
+func _do_jump(s: Dictionary) -> void:
+	Sfx.play("meow_short", -16.0, 1.25)
+	var t := create_tween().set_parallel()
+	for q in s.moves:
+		var c: Sprite2D = pieces[q.id]
+		var o: Sprite2D = pieces[q.id2]
+		var a := pos(q.from)
+		var b := pos(q.to)
+		c.z_index = 6
+		t.tween_method(func(u: float) -> void: c.position = a.lerp(b, u) - Vector2(0, sin(u * PI) * 130.0), 0.0, 1.0, 0.34)
+		t.tween_property(o, "position", a, 0.34).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	for q in s.moves:
+		pieces[q.id].position = pos(q.to)
+		pieces[q.id].z_index = 0
+
+
+func _do_fade(s: Dictionary) -> void:
+	Sfx.play("kem", -7.0)
+	react.emit("fade")
+	var from := size / 2
+	for i in Board.N:
+		if board.block[i] == Board.KEM: from = pos(board.root[i]) + Vector2(G, G) / 2
+	for c in s.cells:
+		_ray(from, pos(c.i))
+		_gray(pieces[c.id], true)
+	await _wait(0.35)
 
 
 func _fx(f: Dictionary, delay: Dictionary) -> void:
@@ -562,8 +815,9 @@ func _do_fall(s: Dictionary) -> void:
 
 
 func _drop(n: Sprite2D, to: Vector2, fresh: bool, p: int) -> void:
-	var cells := (to.y - n.position.y) / G
+	var cells := absf(to.y - n.position.y) / G
 	var d := 0.1 + 0.105 * sqrt(maxf(cells, 0.2)) * 1.25
+	var rising := to.y < n.position.y
 	var k := Vector2.ONE * _base(p) # o anki olcek degil: ezilme efekti surerken alinirsa kalici olur
 	var old: Tween = n.get_meta("drop") if n.has_meta("drop") else null
 	if old: old.kill()
@@ -571,8 +825,9 @@ func _drop(n: Sprite2D, to: Vector2, fresh: bool, p: int) -> void:
 	_falling += 1
 	var t := n.create_tween()
 	n.set_meta("drop", t)
-	t.tween_property(n, "position", to, d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(n, "position", to, d).set_trans(Tween.TRANS_SINE if rising else Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT if rising else Tween.EASE_IN)
 	t.tween_callback(func() -> void: _falling -= 1)
+	if rising: return
 	t.tween_property(n, "scale", k * Vector2(1.1, 0.88), 0.05)
 	t.tween_property(n, "scale", k, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if fresh: n.create_tween().tween_property(n, "modulate:a", 1.0, d * 0.5).set_delay(d * 0.35)
@@ -583,12 +838,16 @@ func _do_shuffle(s: Dictionary) -> void:
 	react.emit("shuffle")
 	var mid := size / 2
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	for id in pieces: t.tween_property(pieces[id], "position", mid + (pieces[id].position - mid).rotated(1.2) * 0.25, 0.26)
+	for q in s.state:
+		if not board.movable(q.i): continue # kafesteki, sisteki ve yolcular yerinde kalir
+		var n: Sprite2D = pieces.get(q.id)
+		if n: t.tween_property(n, "position", mid + (n.position - mid).rotated(1.2) * 0.25, 0.26)
+	t.tween_interval(0.01)
 	await t.finished
 	t = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for q in s.state:
 		var n: Sprite2D = pieces.get(q.id)
 		if n == null: n = _spawn(q.id, q.k, q.p, mid)
-		_dress(n, q.k, q.p)
+		if board.movable(q.i): _dress(n, q.k, q.p)
 		t.tween_property(n, "position", pos(q.i), 0.34)
 	await t.finished

@@ -45,6 +45,11 @@ func icon2(name_: String, w: float, top := false) -> PushButton:
 	return self
 
 
+## Simgeyi sola cevirir
+func flip() -> void:
+	(face.get_child(face.get_child_count() - 1) as TextureRect).flip_h = true
+
+
 func set_badge(text: String, wide := false) -> void:
 	if badge == null:
 		badge = Ui.label(text, 30, Color.WHITE, true)

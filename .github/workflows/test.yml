@@ -9,7 +9,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
     steps:
@@ -24,22 +24,26 @@ jobs:
           /tmp/godot --headless --import 2>&1 | tee ice.log
           ! grep -E "SCRIPT ERROR|Parse Error" ice.log
       - name: Kurallar ve bolum butunlugu
-        run: /tmp/godot --headless -s tests/run.gd
+        run: |
+          for k in 0 1 2 3; do /tmp/godot --headless -s tests/run.gd -- $k/4 > run$k.log 2>&1 & p[$k]=$!; done
+          e=0; for k in 0 1 2 3; do wait ${p[$k]} || e=1; done
+          grep -hE "HATA|kontrol|SCRIPT ERROR" run?.log; ! grep -q "SCRIPT ERROR" run?.log; exit $e
       - name: Zorluk (otomatik oyuncu)
         run: |
-          for l in 1,2,3 4,5,6 7,8 9,10; do /tmp/godot --headless -s tests/bot.gd -- 150 $l | grep bolum > b$l.txt & done; wait
-          cat b*.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          for k in 0 1 2 3; do /tmp/godot --headless -s tests/bot.gd -- 30 $(seq -s, $((k+1)) 4 100) | grep bolum > b$k.txt & done; wait
+          sort -k2 -n b?.txt | tee -a "$GITHUB_STEP_SUMMARY"; test $(cat b?.txt | wc -l) = 100
       - name: Gercek dokunusla oynama
         run: |
           mkdir -p shots
-          oyna(){ xvfb-run -a -s "-screen 0 800x1720x24" /tmp/godot --path . --resolution 780x1688 --audio-driver Dummy -s tests/play.gd -- shots "$@" > "oyna-$1.log" 2>&1; }
-          oyna tur & a=$!; oyna ek & b=$!; wait $a && wait $b; oyna 5,6,7,10
+          oyna(){ xvfb-run -a -s "-screen 0 800x1720x24" /tmp/godot --path . --resolution 780x1688 --audio-driver Dummy -s tests/play.gd -- shots "$@" > "oyna-$1-$2.log" 2>&1; }
+          oyna tur & a=$!; oyna ek & b=$!; wait $a && wait $b; oyna 7,10
+          oyna diyar 1,2,3,4,5 & a=$!; oyna bak 24,35,45,55,64,75,85,100 3 & b=$!; wait $a && wait $b; oyna diyar 6,7,8,9,10
           grep -hE "HATA|SON|SCRIPT ERROR|bolum" oyna-*.log
           ! grep -E "SCRIPT ERROR|HATA" oyna-*.log
       - name: Hizli tarama (duzgun ve takilan kare hizinda)
         run: |
           mkdir -p shots
-          /tmp/godot --headless --path . --fixed-fps 60 --audio-driver Dummy -s tests/play.gd -- shots cok 0 1 40 > cok1.log 2>&1 & a=$!
+          /tmp/godot --headless --path . --fixed-fps 60 --audio-driver Dummy -s tests/play.gd -- shots cok 0 3 60 > cok1.log 2>&1 & a=$!
           /tmp/godot --headless --path . --audio-driver Dummy -s tests/play.gd -- shots cok 7 3 60 titrek > cok2.log 2>&1 & b=$!
           wait $a; wait $b
           grep -hE "HATA|TOHUM|OYUN|SON" cok?.log

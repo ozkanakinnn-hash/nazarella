@@ -33,13 +33,10 @@ const T := {
 	"need_coins": ["Jetonun yetmiyor. Bölüm kazandıkça birikir.", "Not enough coins. Win levels to earn more."],
 	"buy_hammer": ["Çekiç bitti. Bir tane daha alalım mı?", "No hammers left. Get one more?"],
 	"buy_shuffle": ["Karıştırma bitti. Bir tane daha alalım mı?", "No shuffles left. Get one more?"],
-	"region": ["Nazarköy", "Bead Village"],
-	"region_done": ["Nazarköy renklendi!", "Bead Village is back in colour!"],
-	"region_text": ["Kem Göz bütün külleri toplayıp köyün üstüne üflemek istedi. Rüzgâr ters esti.", "Grim Eye tried to blow all the ash over the village. The wind blew back."],
-	"region_kem": ["Öhö! Bu… bu planın bir parçasıydı!", "Cough! That… that was part of the plan!"],
 	"region_gift": ["Hediyen", "Your gift"],
-	"soon": ["Efes yakında", "Ephesus is coming soon"],
-	"soon_text": ["İlk on boncuk tamam. Kalan doksanı yolda.", "The first ten beads are done. Ninety to go."],
+	"soon": ["Yeni diyar yakında", "A new land is coming soon"],
+	"all_done": ["Yüz boncuğun hepsi ipte!", "All one hundred beads are on the string!"],
+	"region_go": ["Yola çık", "Let's go"],
 	"beads": ["%d / 100 boncuk", "%d / 100 beads"],
 	# hikaye
 	"s1": ["Bu kolye dünyanın bütün renklerini korur. Ela da kolyeyi korur.", "This necklace guards every colour in the world. Ela guards the necklace."],
@@ -51,17 +48,6 @@ const T := {
 	"s5": ["Ela ile suçlu kedi yola düşer. Yanlarında ip, çekiç ve biraz mama.", "Ela and the guilty cat set off with string, a hammer and some snacks."],
 	"s5a": ["Hepsini toplayacağız. Sen de geliyorsun, Boncuk.", "We will find them all. You are coming too, Boncuk."],
 	"s5b": ["Mama var mı?", "Will there be snacks?"],
-	# bolum ipuclari (kedi soyler)
-	"tip_1": ["Miyav! İki boncuğu kaydır, üçlü yap. Çok kolay, ben bile yaparım.", "Meow! Swipe two beads, make three. So easy even I can do it."],
-	"tip_2": ["Dördünü yan yana getir, cam çubuk çıksın. Dokun, bütün sırayı süpürsün.", "Line up four for a glass rod. Tap it to sweep a whole line."],
-	"tip_3": ["Kem Göz kül serpmiş. Külün üstünde eşleştir, temizlensin. Süpürge bana yasak.", "Grim Eye spilled ash. Match on top of it to clean it. I'm banned from brooms."],
-	"tip_4": ["Dört boncukla kare yap, kırlangıç çıksın. Bu sefer gerçekten kuş yaptı!", "Make a square of four for a swallow. This time it really was a bird!"],
-	"tip_5": ["Boncukları L gibi diz, kor çıksın. Bum diye patlar. Kulaklarımı kapattım.", "Make an L shape for an ember. It goes boom. My ears are covered."],
-	"tip_6": ["İki gücü birbirine kaydır. Ne olacağını söylemem, zıplayıp kaçarım.", "Swipe two powers together. I won't say what happens, I'll just run."],
-	"tip_7": ["Kem Göz külden portresini yapmış. Hiç benzememiş. Silelim.", "Grim Eye made his portrait out of ash. It looks nothing like him. Wipe it."],
-	"tip_8": ["Beşini yan yana getir, prizma çıksın. Bir rengi komple yutar.", "Line up five for a prism. It swallows a whole colour."],
-	"tip_9": ["Koyu kül iki kat. İki kez temizle. Evet, ben de üşendim.", "Dark ash is double. Clean it twice. Yes, I'm tired too."],
-	"tip_10": ["Son boncuk! Kem Göz bütün külünü buraya yığmış. Mama molası verseydik…", "Last bead! Grim Eye piled all his ash here. Can we take a snack break first…"],
 	# kedi tepkileri
 	"c_good": ["Güzel! Kuyruğum bile alkışladı.|Oh, tertemiz.|Bunu ben öğrettim.", "Nice! Even my tail clapped.|Oh, squeaky clean.|I taught you that."],
 	"c_chain": ["Üst üste patladı! Bunu planladın, değil mi?|Dur, dur, dur… vay be!|Ben hiçbir şeye dokunmadım!", "Chain reaction! You planned that, right?|Wait, wait, wait… wow!|I didn't touch anything!"],
@@ -71,7 +57,19 @@ const T := {
 	"c_shuffle": ["Karıştırdım. Ayakkabılarını değil, boncukları.", "All mixed up. The beads, not your shoes."],
 	"c_hammer": ["Hangisini kıralım? Dokun.", "Which one shall we smash? Tap it."],
 	"c_idle": ["Uyudun mu? Ben uyudum.|Şuraya bak, parlıyor.", "Did you fall asleep? I did.|Look there, it's glowing."],
-	"win_text": ["Boncuk yerine geçti. Kedi de mamasını hak etti.|Kem Göz sinirden bir çatlak daha verdi.|Köy biraz daha renklendi. Tavuklar alkışladı.", "The bead is back. The cat earned a snack.|Grim Eye cracked a little more from anger.|The village got brighter. The chickens applauded."],
+	"c_spread": ["Kireç yayıldı! Sıradaki hamlede yanını temizle.|Bak, yine çoğaldı. Yanında eşleştir!", "The lime spread! Clear next to it on your next move.|Look, it grew again. Match beside it!"],
+	"c_fade": ["Kem Göz renk çaldı! Yanlarında eşleştir, geri gelsin.|Soldular! Yanlarını patlat, renklensinler.", "Grim Eye stole some colour! Match beside those beads to bring it back.|They faded! Match next to them."],
+	# engele dokununca kedi anlatir
+	"how_mermer": ["Mermer kaymaz. Yanında eşleştir, kırılsın.", "Marble won't slide. Match next to it to break it."],
+	"how_kirec": ["Kirecin yanında eşleştir, yoksa yayılır.", "Match next to the lime or it will spread."],
+	"how_sandik": ["Sandık kilitli. Bir anahtarın yanında eşleştir.", "The chest is locked. Match next to a key."],
+	"how_kem": ["Dokunma, sinirli! Yanında eşleştir.", "Don't poke him, he's grumpy! Match next to him."],
+	"how_sis": ["Orada ne var, ben de görmüyorum. Yanında eşleştir.", "I can't see what's in there either. Match next to it."],
+	"how_telkari": ["Kafes kilitli. O boncuğu bir üçlüye kat.", "The cage is locked. Make that bead part of a match."],
+	"how_balon": ["Balonu itme. Üstündeki boncukları patlat.", "Don't push the balloon. Pop the beads above it."],
+	"how_kedi": ["Kuzenim taşınmayı sevmez. Yanında eşleştir.", "My cousin doesn't like being moved. Match next to him."],
+	"how_anahtar": ["Anahtarın yanında eşleştir, bir sandık açsın.", "Match next to the key and it will open a chest."],
+	"win_text": ["Boncuk yerine geçti. Kedi de mamasını hak etti.|Kem Göz sinirden bir çatlak daha verdi.|Bir boncuk daha! Ela düğümü sıkı attı.", "The bead is back. The cat earned a snack.|Grim Eye cracked a little more from anger.|One more bead! Ela tied the knot tight."],
 	"lose_text": ["Kem Göz sevinçten göz kırptı. Bir daha dene, bozulsun.|Kedi bunu görmemiş gibi yaptı.|Az kaldı! Kem Göz kutlama pastası bile söyledi, iptal ettirelim.", "Grim Eye winked with joy. Try again and spoil it.|The cat pretended not to see.|So close! Grim Eye ordered a cake. Let's cancel it."],
 	"p_line": ["Cam çubuk", "Glass rod"], "p_bird": ["Kırlangıç", "Swallow"], "p_kor": ["Kor", "Ember"], "p_prism": ["Prizma", "Prism"],
 }
@@ -80,7 +78,8 @@ var lang := 0
 
 
 func t(key: String) -> String:
-	return T[key][lang] if T.has(key) else key
+	if T.has(key): return T[key][lang]
+	return Journey.T[key][lang] if Journey.T.has(key) else key
 
 
 ## "a|b|c" icinden rastgele biri

@@ -19,7 +19,7 @@ func _go(a: PackedStringArray) -> void:
 	await process_frame
 	save = root.get_node("Save")
 	root.get_node("Texts").lang = 1 if a.has("en") else 0
-	save.d.merge({"level": 1, "coins": 100, "hammer": 3, "shuffle": 2, "story": false, "region1": false, "lang": 1 if a.has("en") else 0, "fails": {}}, true)
+	save.d.merge({"level": 1, "coins": 100, "hammer": 3, "shuffle": 2, "story": false, "region1": false, "lang": 1 if a.has("en") else 0, "fails": {}, "ends": {}, "seen": {}}, true)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.6)
@@ -28,6 +28,8 @@ func _go(a: PackedStringArray) -> void:
 	elif mode == "ek": await extras()
 	elif mode == "boy": await sizes(a[2])
 	elif mode == "cok": await many(int(a[2]), int(a[3]), float(a[4]))
+	elif mode == "bak": await look(a[2].split(","), int(a[3]) if a.size() > 3 and a[3].is_valid_int() else 3)
+	elif mode == "diyar": await regions(a[2].split(","))
 	elif mode == "film":
 		a_seed = a[2]
 		await film()
@@ -130,7 +132,7 @@ func play_level(id: int, shots := false) -> String:
 		var b = v.board
 		var power := -1
 		for i in 56:
-			if b.power[i] != 0: power = i
+			if b.power[i] != 0 and b.movable(i): power = i
 		var m: Array = b.find_move()
 		var before: int = b.moves
 		if power >= 0 and (guard % 2 == 0 or m.is_empty()):
@@ -143,7 +145,7 @@ func play_level(id: int, shots := false) -> String:
 			errors += 1
 			print("HATA hamle sayilmadi, bolum ", id, " ", before, " -> ", b.moves)
 		await settle(v)
-		check(v, id)
+		await check(v, id)
 		if shots and guard == 3: await shot("b%02d_orta" % id)
 	return v.board.over
 
@@ -151,11 +153,32 @@ func play_level(id: int, shots := false) -> String:
 ## Ekrandaki taslar tahtayla ayni mi
 func check(v: Control, id: int, still := false) -> void:
 	var b = v.board
-	if v.pieces.size() != b.mask.count(1):
+	if v.pieces.size() != b.piece_count():
 		errors += 1
-		print("HATA tas sayisi ", id, " ", v.pieces.size())
+		print("HATA tas sayisi ", id, " ", v.pieces.size(), " / ", b.piece_count())
+	var wrong := ""
 	for i in 56:
-		if b.mask[i] == 0: continue
+		var kem: bool = b.block[i] == 4
+		if v.block_nodes.has(i) != (b.block[i] != 0 and (not kem or b.root[i] == i)): wrong = "engel"
+		if v.lock_nodes.has(i) != (b.lock[i] > 0): wrong = "kafes"
+		if v.fog_nodes.has(i) != (b.fog[i] > 0): wrong = "sis"
+		if v.ash_nodes.has(i) != (b.ash[i] > 0): wrong = "kul"
+		if b.block[i] == 1 and v.block_nodes.has(i) and still and v.block_nodes[i].texture.resource_path.contains("saglam") != (b.hp[i] == 2): wrong = "mermer kati"
+		if b.ids[i] > 0 and still and v.pieces.has(b.ids[i]):
+			var m = v.pieces[b.ids[i]].material
+			if (m != null and m.get_shader_parameter("fade") > 0.5) != (b.faded[i] == 1): wrong = "soluk"
+	if still:
+		var t := 0.0
+		while t < 2.0 and main.screen._in_air.values().any(func(x): return x > 0): # karta ucan boncuklar insin
+			await wait(0.1)
+			t += 0.1
+		for k in main.screen.goal_labels:
+			if int(b.goals[k]) != int(main.screen.shown[k]): wrong = "sayac %s (%d yerine %d, havada %d)" % [k, b.goals[k], main.screen.shown[k], main.screen._in_air.get(k, 0)]
+	if wrong != "":
+		errors += 1
+		print("HATA ekranda ", wrong, " farkli, bolum ", id)
+	for i in 56:
+		if b.ids[i] == 0: continue
 		var s: Sprite2D = v.pieces.get(b.ids[i])
 		if s != null and still and not s.scale.is_equal_approx(Vector2.ONE * v._base(b.power[i])):
 			errors += 1
@@ -165,7 +188,7 @@ func check(v: Control, id: int, still := false) -> void:
 			errors += 1
 			print("HATA yer kaymis ", id, " ", i)
 			return
-		var want: String = v.TEX[b.power[i]] if b.power[i] else b.KINDS[b.kind[i]]
+		var want: String = v.art(b.kind[i], b.power[i])
 		if not s.texture.resource_path.ends_with(want + ".webp"):
 			errors += 1
 			print("HATA resim farkli ", id, " ", i, " ", want)
@@ -234,7 +257,7 @@ func extras() -> void:
 	await swipe(v, bad, bad + 1)
 	await settle(v)
 	if v.board.moves != 15: errors += 1; print("HATA gecersiz hamle sayildi")
-	check(v, 7)
+	await check(v, 7)
 	await shot("31_olmadi")
 	v.board.moves = 1
 	var m: Array = v.board.find_move()
@@ -308,11 +331,13 @@ func many(first: int, step: int, secs: float) -> void:
 	var start := Time.get_ticks_msec()
 	var s := first
 	var n := 0
+	var count: int = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels.json")).size()
 	while Time.get_ticks_msec() - start < secs * 1000.0:
 		var before := errors
 		seed(s)
-		await levels(PackedStringArray([str(s % 10 + 1)]))
-		if errors > before: print("TOHUM ", s, " bolum ", s % 10 + 1)
+		var id := s % count + 1
+		await levels(PackedStringArray([str(id)]))
+		if errors > before: print("TOHUM ", s, " bolum ", id)
 		s += step
 		n += 1
 	print("OYUN ", n)
@@ -341,7 +366,7 @@ func levels(list: PackedStringArray) -> void:
 				print("HATA cekic inerken hamle yapildi ", id)
 		await wait(0.4)
 		await settle(v)
-		check(v, id)
+		await check(v, id)
 		if save.d.hammer != 2: 
 			errors += 1
 			print("HATA cekic ", save.d.hammer)
@@ -349,13 +374,13 @@ func levels(list: PackedStringArray) -> void:
 		await touch(main.screen.shuf.get_global_rect().get_center())
 		await settle(v)
 		save.d.shuffle = 2
-		check(v, id)
+		await check(v, id)
 		await wait(0.5) # ezilme efekti de bitsin
-		check(v, id, true)
+		await check(v, id, true)
 		var r := await play_level(id, true)
 		print("bolum %d %s hamle %d" % [id, r, v.board.moves])
 		await wait(2.0)
-		check(v, id, true)
+		await check(v, id, true)
 		await shot("b%02d_son_%s" % [id, r])
 		if r == "lose":
 			await click_in("LoseSheet", "+5")
@@ -366,11 +391,64 @@ func levels(list: PackedStringArray) -> void:
 			save.d.coins = 100
 			print("  devam: ", await play_level(id))
 			await wait(1.4)
-		if id == 10:
-			save.d.level = 11
-			main.show_region()
-			await wait(3.4)
-			await shot("20_koy_bitti")
-			await click("Done")
-			await wait(1.0)
-			await shot("21_harita_son")
+		if id == 10: await region_end(1)
+
+
+## Diyar sonu, sonraki diyarin tanitimi ve haritalar arasi gecis
+func region_end(r: int) -> void:
+	save.d.merge({"region1": false, "ends": {}, "seen": {}}, true)
+	save.d.level = r * 10 + 1
+	var coins: int = save.d.coins
+	main.show_region(r)
+	await wait(3.4)
+	await shot("s%02d_son" % r)
+	if not save.ended(r) or save.d.coins != coins + 100 and coins > 0: errors += 1; print("HATA diyar hediyesi ", r)
+	await click("Done")
+	await wait(1.2)
+	var last: bool = save.d.level > JSON.parse_string(FileAccess.get_file_as_string("res://data/levels.json")).size()
+	if last:
+		await shot("s%02d_harita" % r)
+		return
+	if find("IntroSheet") == null: errors += 1; print("HATA tanitim yok ", r + 1)
+	elif not main.get_global_rect().encloses(find("IntroSheet").card.get_global_rect()): errors += 1; print("HATA tanitim karti ekran disinda ", r + 1)
+	await shot("s%02d_tanitim" % r)
+	await click_in("IntroSheet", "Yola" if save.d.lang == 0 else "Let")
+	await wait(0.6)
+	if main.screen.region != r + 1: errors += 1; print("HATA harita diyari ", main.screen.region)
+	await shot("s%02d_harita" % r)
+	await click("Prev")
+	await wait(1.0)
+	if main.screen.region != r: errors += 1; print("HATA onceki diyar ", main.screen.region)
+	var y: float = main.screen.size.y * 0.8
+	await touch(Vector2(620, y), Vector2(200, y))
+	await wait(1.0)
+	if main.screen.region != r + 1: errors += 1; print("HATA kaydirarak gecis ", main.screen.region)
+	await click("Play")
+	await wait(0.6)
+	if find("LevelSheet") == null: errors += 1; print("HATA bolum karti yok")
+	await shot("s%02d_kart" % r)
+
+
+func regions(list: PackedStringArray) -> void:
+	save.d.story = true
+	for x in list: await region_end(int(x))
+
+
+## Yalniz bakmak icin: her bolumde birkac hamle ve iki goruntu. "bak 21,35,93 3"
+func look(list: PackedStringArray, count: int) -> void:
+	save.d.story = true
+	for x in list:
+		var id := int(x)
+		save.d.level = id
+		main.start_level(id)
+		await wait(0.9)
+		await shot("k%03d_bas" % id)
+		var v: Control = find("BoardView")
+		for n in count:
+			var m: Array = v.board.find_move()
+			if v.board.over != "" or m.is_empty(): break
+			await swipe(v, m[0], m[1])
+			await settle(v)
+		await wait(0.4)
+		await check(v, id, true)
+		await shot("k%03d_orta" % id)

@@ -34,13 +34,13 @@ func _run() -> void:
 		var before := g.board.moves
 		var power := -1
 		for i in Board.N:
-			if g.board.power[i] != Board.NONE: power = i
+			if g.board.power[i] != Board.NONE and g.board.movable(i): power = i
 		if power >= 0 and (before % 2 == 0 or m.is_empty()): g.view._tap(power)
 		else: g.view._swap(m[0], m[1])
 		await _wait(0.3)
 		while g.view.busy: await _wait(0.2)
-		var same := g.view.pieces.size() == g.board.mask.count(1)
+		var same := g.view.pieces.size() == g.board.piece_count()
 		for i in Board.N:
-			if g.board.mask[i] and (not g.view.pieces.has(g.board.ids[i]) or g.view.pieces[g.board.ids[i]].position.distance_to(BoardView.pos(i)) > 6.0): same = false
+			if g.board.ids[i] > 0 and (not g.view.pieces.has(g.board.ids[i]) or g.view.pieces[g.board.ids[i]].position.distance_to(BoardView.pos(i)) > 6.0): same = false
 		print("DENEME hamle ", before, " -> ", g.board.moves, " tahta ", "ayni" if same else "FARKLI")
 	print("DENEME sonuc ", g.board.over, " kare/sn ", Engine.get_frames_per_second())

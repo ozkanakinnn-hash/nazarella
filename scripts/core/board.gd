@@ -33,6 +33,7 @@ var faded := PackedInt32Array()   # rengi soluk boncuk: eslesmez, yaninda eslesi
 var heads := []                   # gomulu taslar: {"cells": [...], "done": bool}
 var soil := false                 # true ise kul degil toprak (altinda tas bas var)
 var turn := 0
+var party := true                 # false: kazaninca senlik yapma (yalniz olcum icin)
 var _lime_hit := false
 var colors := 5
 var moves := 0
@@ -135,13 +136,13 @@ func _fill_start(level: Dictionary) -> void:
 				if match_at(i).is_empty():
 					break
 				k = rng.randi() % colors
+		for p in level.get("powers", []):
+			power[at(int(p[0]), int(p[1]))] = POWERS[p[2]]
 		if groups().is_empty() and not find_move().is_empty():
 			break
 	for i in N:
 		if mask[i] and block[i] == FREE:
 			ids[i] = _new_id()
-	for p in level.get("powers", []):
-		power[at(int(p[0]), int(p[1]))] = POWERS[p[2]]
 
 
 func _new_id() -> int:
@@ -757,7 +758,7 @@ func _resolve(steps: Array, pair: Array, is_turn := true) -> Array:
 	_cascade(steps, pair)
 	if won():
 		over = "win"
-		_fiesta(steps)
+		if party: _fiesta(steps)
 		steps.append({"t": "end", "r": "win"})
 		return steps
 	if is_turn: _turn_end(steps)

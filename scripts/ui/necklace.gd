@@ -10,7 +10,7 @@ func setup(goals: Dictionary, w: float) -> void:
 	_w = w
 	size = Vector2(w, 130)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var kinds := goals.keys().filter(func(k): return k != "kul")
+	var kinds := goals.keys().filter(func(k): return Board.KINDS.has(k))
 	if kinds.is_empty(): kinds = ["nazar"]
 	var n := maxi(3, int(w / 48.0))
 	var each := {}
@@ -44,9 +44,15 @@ func _draw() -> void:
 
 
 func update(goals: Dictionary, start: Dictionary) -> void:
+	# boncuk hedefi yoksa kolye butun hedeflerin toplamiyla dolar
+	var all_ := 0.0
+	var left := 0.0
+	for k in start:
+		all_ += start[k]
+		left += clampf(goals.get(k, 0), 0, start[k])
 	for s in slots:
 		var total: float = start.get(s.kind, 0)
-		var done: float = 1.0 if total == 0 else 1.0 - goals.get(s.kind, 0) / total
+		var done: float = 1.0 - left / maxf(1.0, all_) if total == 0 else 1.0 - goals.get(s.kind, 0) / total
 		if s.on or done + 0.001 < s.share: continue
 		s.on = true
 		var n: TextureRect = s.node

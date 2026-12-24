@@ -4,6 +4,9 @@ extends SceneTree
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
+	if a.size() > 0 and a[0] == "olc":
+		_measure(int(a[1]), a[2])
+		return
 	var games := int(a[0]) if a.size() > 0 else 100
 	var list: Array = Array(a[1].split(",")).map(func(x): return int(x)) if a.size() > 1 else range(1, Levels.count() + 1)
 	for id in list:
@@ -25,6 +28,24 @@ func _init() -> void:
 			else:
 				if b.progress() > 0.85: close += 1
 		print("bolum %2d  hamle %2d  kazanma %%%3d  kalan %.1f  kil payi kayip %%%d" % [id, lv.moves, roundi(100.0 * win / games), float(left) / maxi(1, win), roundi(100.0 * close / games)])
+	quit()
+
+
+## Hamle siniri yokken kacinci hamlede kazaniyor: hamle sayisi bu dagilimdan secilir (tools/levels/yap.py)
+func _measure(games: int, list: String) -> void:
+	for x in list.split(","):
+		var out := []
+		for g in games:
+			var b := Board.new()
+			b.party = false
+			b.setup(Levels.get_level(int(x)), g + 1)
+			b.moves = 60
+			var n := 0
+			while b.over == "" and n < 60:
+				play(b)
+				n += 1
+			out.append(str(n if b.over == "win" else 99))
+		print("OLC ", x, " ", ",".join(out))
 	quit()
 
 

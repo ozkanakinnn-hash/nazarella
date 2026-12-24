@@ -4,7 +4,8 @@ extends Node
 const PATH := "user://save.json"
 const PRICE := {"moves": 60, "hammer": 50, "shuffle": 30}
 var d := {"level": 1, "coins": 100, "hammer": 3, "shuffle": 2, "story": false, "region1": false,
-	"sound": true, "music": true, "haptics": true, "lang": -1, "fails": {}}
+	"sound": true, "music": true, "haptics": true, "lang": -1, "fails": {},
+	"ends": {}, "seen": {}} # biten ve tanitimi gorulen diyarlar: {"2": true}
 
 
 func _enter_tree() -> void:
@@ -44,6 +45,21 @@ func put(key: String, v) -> void:
 
 func beads() -> int:
 	return clampi(d.level - 1, 0, Levels.count())
+
+
+## Diyar bir kez biter; hediyesi bir kez verilir
+func ended(region: int) -> bool:
+	return d.region1 if region == 1 else d.ends.has(str(region))
+
+
+func end_region(region: int) -> void:
+	if ended(region): return
+	if region == 1: d.region1 = true
+	else: d.ends[str(region)] = true
+	d.hammer += 2
+	d.shuffle += 1
+	d.coins += 100
+	store()
 
 
 func spend(what: String) -> bool:

@@ -21,7 +21,9 @@ def reverb(s, wet=.18):
     o = np.concatenate([s, np.zeros(int(R*.5))]); b = o.copy()
     for d, g in ((.031,.5),(.047,.42),(.071,.34),(.113,.24),(.173,.16)): k = int(R*d); o[k:] += wet*2*g*b[:-k]
     return o
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None # python make.py <klasor> stone,lock
 def write(name, s, pk=.8):
+    if ONLY and name not in ONLY: return
     s = np.nan_to_num(s); s = s/np.abs(s).max()*pk; p = f'{OUT}/{name}'; raw = (s*32767).astype('<i2').tobytes()
     subprocess.run(['ffmpeg','-loglevel','error','-y','-f','s16le','-ar',str(R),'-ac','1','-i','-','-c:a','libvorbis','-q:a','4',p+'.ogg'], input=raw, check=True)
 HIC = [0,1,4,5,7,8,11,12] # hicaz dizisi
@@ -44,6 +46,10 @@ write('shuffle', reverb(mix(*[(i*.05,glass(st(MAJ[(i*3)%8]),.2)*.6) for i in ran
 write('win', reverb(mix(*[(o,mix((0,pluck(st(n,261.63),1.2)),(0,.5*glass(st(n+12),.8)))) for o, n in ((0,0),(.14,4),(.28,7),(.42,12),(.62,11),(.74,12),(.74,4),(.74,7))]), .25), .8)
 write('lose', reverb(mix((0,pluck(st(7,261.63),.9)),(.22,pluck(st(5,261.63),.9)),(.44,pluck(st(1,261.63),.9)),(.7,pluck(st(0,261.63),1.3))), .25), .7)
 write('rip', mix((0,noise(.5,900,5200)*np.linspace(.2,1,int(R*.5))),(.5,pluck(110,.8)*2),*[(.62+i*.07,glass(st(MAJ[9-i]),.4)*.7) for i in range(9)]), .75)
+write('stone', reverb(mix((0,noise(.12,120,1500)*np.exp(-T(.12)*30)),(.015,noise(.3,900,6000)*np.exp(-T(.3)*16)*.55),*[(.05+i*.035,noise(.05,500,3500)*np.exp(-T(.05)*70)*.4) for i in range(5)]),.1), .7)
+write('lock', reverb(mix((0,noise(.03,2000,9000)*np.exp(-T(.03)*120)),(.0,glass(st(17),.25,1.6)*.5),(.07,noise(.03,1500,8000)*np.exp(-T(.03)*120)),(.07,glass(st(22),.4)*.6))), .5)
+t = T(.34); write('puff', noise(.34,200,1700)*np.sin(np.pi*(t/.34)**.45)**2, .4)
+write('chest', reverb(mix((0,noise(.2,150,900)*np.sin(np.pi*T(.2)/.2)*.5),*[(.14+i*.05,glass(st(MAJ[i+2]+12),.45)*.6) for i in range(5)])), .6)
 def meow(d, f0, f1, f2): # kaynak-suzgec: gir + formant
     t = T(d); u = t/d; f = np.where(u<.35, f0+(f1-f0)*np.sin(np.pi/2*u/.35), f1+(f2-f1)*(np.maximum(0,u-.35)/.65)**1.4); ph = 2*np.pi*np.cumsum(f*(1+.012*np.sin(2*np.pi*6*t)))/R; s = np.zeros_like(t)
     F1 = 500+650*np.sin(np.pi*u)**.8; F2 = 2300-900*u

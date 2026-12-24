@@ -60,26 +60,26 @@ func show_story() -> void:
 	go(s.build(top), screen != null)
 
 
-func show_map(fade := true) -> void:
+func show_map(fade := true, region := 0) -> void:
 	var m := MapScreen.new()
 	m.play_level.connect(start_level)
 	m.story.connect(show_story)
-	go(m.build(top), fade)
+	go(m.build(top, region), fade)
 
 
 func start_level(id: int) -> void:
 	var g := Game.new()
-	g.leave.connect(show_map)
+	g.leave.connect(func() -> void: show_map(true, Journey.region_of(id)))
 	g.next.connect(func() -> void:
-		if id == Levels.count() and not Save.d.region1: show_region()
+		if id % 10 == 0 and not Save.ended(Journey.region_of(id)): show_region(Journey.region_of(id))
 		else: show_map())
 	go(g.setup(id, top))
 
 
-func show_region() -> void:
+func show_region(region := 1) -> void:
 	var r := RegionEnd.new()
 	r.done.connect(show_map)
-	go(r.build(top))
+	go(r.build(top, region))
 
 
 func _notification(what: int) -> void:

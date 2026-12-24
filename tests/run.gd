@@ -124,7 +124,10 @@ func _init() -> void:
 	ok(b.over == "win" and st.back().r == "win", "hedef bitince kazanir")
 	obstacles()
 	# butun bolumler: butunluk + kopyayla adim tutarliligi
+	# "-- 0/3" verilirse bolumlerin ucte biri: parcalar ayni anda calisabilir
+	var part := (OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "0/1").split("/")
 	for id in range(1, Levels.count() + 1):
+		if id % int(part[1]) != int(part[0]): continue
 		for g in 25:
 			b = Board.new(); b.setup(Levels.get_level(id), g + 1)
 			ok(full(b) and b.groups().is_empty() and not b.legal_moves().is_empty(), "bolum %d baslangic" % id)
@@ -149,7 +152,8 @@ func _init() -> void:
 	for lv in Levels.all():
 		ids.append(int(lv.id))
 		ok(lv.map.size() == 8 and lv.map.all(func(x): return x.length() == 7), "harita olcusu %d" % lv.id)
-	ok(ids == range(1, ids.size() + 1), "bolum numaralari sirali")
+	ok(ids == range(1, 101), "yuz bolum, numaralar sirali")
+	content()
 	print("%d kontrol, %d hata" % [n, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -224,7 +228,8 @@ func obstacles() -> void:
 	# balon
 	b = odd({37: "b"}, TRIO); st = b.swap(16, 23)
 	var first: Dictionary = st.filter(func(x): return x.t == "fall")[0]
-	ok(first.moved.any(func(q): return q.from == 37 and q.to == 30) and full(b), "balon ustu acilinca bir yukselir")
+	var opened: int = st.filter(func(x): return x.t == "clear")[0].cells.filter(func(c): return c.i % 7 == 2 and c.i < 37).size()
+	ok(opened == 2 and first.moved.any(func(q): return q.from == 37 and q.to == 37 - 7 * opened) and full(b), "balon ustunde acilan yer kadar yukselir")
 	b = odd({9: "b"}); b.power[2] = Board.ROW; st = b.tap(2)
 	ok(b.goals.balon == 0 and st.any(func(x): return x.t == "clear" and x.items.size() == 1) and full(b), "tepeye varan balon ucar")
 	b = odd({37: "b"}); b.power[35] = Board.ROW; st = b.tap(35)
@@ -298,3 +303,23 @@ func obstacles() -> void:
 				if b.ids[view[k]] != k: same = false
 			ok(same and full(b), "karisik oyun adimlari tahtayla ayni")
 			if not same: break
+
+
+## Her bolumun ve diyarin metni iki dilde, resmi yerinde; hedefler karta sigar
+func content() -> void:
+	var keys := []
+	for lv in Levels.all(): keys.append(lv.tip)
+	for r in range(1, 11):
+		for k in ["name", "done", "text", "kem", "win"] + ([] if r == 1 else ["intro"]): keys.append("r%d_%s" % [r, k])
+		for f in ["places/", "places/bg_"]: ok(ResourceLoader.exists("res://assets/%s%s.webp" % [f, Journey.place(r)]), "resim %s%s" % [f, Journey.place(r)])
+	for k in keys: ok(Journey.T.has(k) and Journey.T[k].size() == 2 and Journey.T[k][0] != "" and Journey.T[k][1] != "" and Journey.T[k][0] != Journey.T[k][1] or k.ends_with("_name"), "metin " + k)
+	for lv in Levels.all():
+		var b := Board.new()
+		b.setup(lv, 1)
+		ok(b.goals.size() >= 1 and b.goals.size() <= 3, "bolum %d hedef sayisi %d" % [lv.id, b.goals.size()])
+		for k in b.goals:
+			ok(ResourceLoader.exists("res://assets/%s.webp" % Journey.goal_art(k)), "hedef resmi " + k)
+			ok(b.goals[k] > 0, "bolum %d hedef %s sifir" % [lv.id, k])
+		var keys_ := b.kind.count(Board.KEY)
+		ok(keys_ == b.block.count(Board.CHEST), "bolum %d anahtar %d sandik %d" % [lv.id, keys_, b.block.count(Board.CHEST)])
+		for h in b.heads: ok(h.cells.all(func(i): return b.ash[i] > 0), "bolum %d basin ustu toprakla ortulu" % lv.id)

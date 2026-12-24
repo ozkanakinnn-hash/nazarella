@@ -74,7 +74,14 @@ def kem():
     for i in range(11):
         a=i*.571+random.random()*.3; R=random.uniform(1.25,1.55); s=random.uniform(.08,.19); o=box((math.cos(a)*R,random.uniform(-.3,.3),math.sin(a)*R),(s,s*.6,s*1.5),cglass('#23262f','#565d6d','#98a1b3',0,.1),(random.random()*3,random.random()*3,random.random()*3),bev=.02)
     studio(3.5,0)
-A=dict(cat_icon=lambda:cat('happy',False),cat_happy=lambda:cat('happy'),cat_shock=lambda:cat('shock'),cat_sly=lambda:cat('sly'),cat=cat,ela=ela,nuri=nuri,kem=kem)
+def kem_iyi():
+    ball((0,0,0),1,cglass('#061a7a','#1746e0','#4f8bff',0,.15),(1,.62,1),seg=64); ball((0,-.36,0),.68,cglass('#b9c9e6','#f4f8ff','#ffffff',0,.1),(1,.42,1)); ball((0,-.55,-.02),.43,cglass('#1c86d6','#45b4f2','#9fe3ff',0,.12),(1,.36,1)); ball((0,-.68,-.03),.21,mat('#0a1233',.05,0,1),(1,.4,1))
+    for p,r in(((-.1,-.78,.09),.075),((.09,-.77,-.1),.035)): ball(p,r,mat('#ffffff',.05,emit=1),(1,.5,1))
+    g=mat('#ffc21e',.2,metal=.85)
+    for p in ([(.95,-.2,.3),(.74,-.5,.12),(.62,-.6,.2),(.45,-.68,-.05),(.36,-.72,.0)],[(.62,-.6,.2),(.6,-.58,-.16),(.72,-.48,-.3)],[(-.3,-.52,-.92),(-.24,-.64,-.68),(-.36,-.66,-.5),(-.22,-.74,-.34)],[(-.36,-.66,-.5),(-.6,-.55,-.48)]): tube(p,.034,g,kind='POLY')
+    for s in(-1,1): ball((s*.66,-.62,-.42),.13,mat('#ff9db0',.4,emit=.1),(1.3,.4,.8))
+    tube([(-.24,-.66,-.6),(-.1,-.7,-.7),(.1,-.7,-.7),(.24,-.66,-.6)],.04,mat('#0a1233',.3)); torus((0,0,1.08),.13,.045,g,(math.pi/2,0,0)); studio(3.5,0)
+A=dict(kem_iyi=kem_iyi,cat_icon=lambda:cat('happy',False),cat_happy=lambda:cat('happy'),cat_shock=lambda:cat('shock'),cat_sly=lambda:cat('sly'),cat=cat,ela=ela,nuri=nuri,kem=kem)
 if __name__=='__main__':
   for n in sys.argv[1].split(','):
     t=time.time(); reset(); A[n](); render('c_'+n,int(sys.argv[2]) if len(sys.argv)>2 else 400,spp=32); print('DONE',n,round(time.time()-t,1))

@@ -34,7 +34,7 @@ func setup(level_id: int, top: float) -> Game:
 
 func build(top: float) -> Game:
 	var vp := Main.view_size
-	bg = Ui.image("places/bg_nazarkoy", 1268)
+	bg = Ui.image("places/bg_" + Journey.place(Journey.region_of(id)), 1268)
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.size = Vector2(maxf(1268, vp.x), maxf(1688, vp.y))
 	bg.position = (vp - bg.size) / 2
@@ -93,7 +93,7 @@ func build(top: float) -> Game:
 
 ## Koy, onceki boncuklar kadar renkli baslar; bolum ilerledikce acilir
 func fade_for(p: float) -> float:
-	return (0.85 - 0.25 * (id - 1) / 10.0) * (1.0 - p)
+	return (0.85 - 0.25 * Journey.done(Journey.region_of(id), id)) * (1.0 - p)
 
 
 func _goals() -> void:
@@ -107,9 +107,9 @@ func _goals() -> void:
 	Ui.put(stage, goal_card, 748 - w, 262, w, 100)
 	for i in keys.size():
 		var k: String = keys[i]
-		var ic := Ui.image("obstacles/kul" if k == "kul" else "beads/" + k, 66 if k == "kul" else 82)
+		var ic := Ui.goal_image(k, 82)
 		goal_card.add_child(ic)
-		ic.position = Vector2(20 + i * 146 - (0 if k == "kul" else 8), 17 if k == "kul" else 10)
+		ic.position = Vector2(53 + i * 146, 51) - ic.size / 2
 		var l := Ui.label(str(board.goals[k]), 46, Ui.INK, true)
 		Ui.put(goal_card, l, 86 + i * 146, 8, 76, 92)
 		l.pivot_offset = Vector2(38, 46)
@@ -145,7 +145,7 @@ func _goal_hit(k: String, from: Vector2, delay: float) -> void:
 	if not goal_icons.has(k): return
 	_in_air[k] = _in_air.get(k, 0) + 1
 	var s := Sprite2D.new()
-	s.texture = load("res://assets/beads/%s.webp" % k)
+	s.texture = load("res://assets/%s.webp" % Journey.goal_art(k))
 	s.scale = Vector2.ONE * 0.46
 	s.z_index = 20
 	s.visible = false
@@ -168,11 +168,15 @@ func _goal_hit(k: String, from: Vector2, delay: float) -> void:
 
 
 var _latest := {}
+const FLYING := ["balon", "kedi", "bas"]   # sayaci, karta ucan resim yerine varinca duser
 
 
 func _goals_changed(g: Dictionary, p: float) -> void:
 	_latest = g
-	if g.has("kul"): _set_goal("kul", g.kul)
+	# guc tasina donusen boncuk da sayilir ama karta ucmaz: havada boncuk yoksa sayaci burada esitle
+	for k in g:
+		if not k in FLYING and _in_air.get(k, 0) == 0: _set_goal(k, g[k])
+	string_.update(shown, board.goals_start)
 	Ui.set_fade(bg, fade_for(p), 0.7)
 
 
@@ -210,6 +214,11 @@ func _react(what: String) -> void:
 			Save.put("hammer", maxi(0, Save.d.hammer - 1))
 			_badges()
 			return
+		"spread", "fade":
+			if now - _reacted < 2600: return
+			cat.say(Texts.any("c_" + what), "shock")
+		_:
+			if what.begins_with("how_"): cat.say(Texts.t(what), "sly", 3.0)
 	_reacted = now
 
 
@@ -309,13 +318,14 @@ func _win() -> void:
 	cat.mood("happy", 60)
 	var s := Sheet.open(self, 960)
 	s.name = "WinSheet"
-	var art := Ui.image("places/nazarkoy", 420)
+	var region := Journey.region_of(id)
+	var art := Ui.image("places/" + Journey.place(region), 420, 410)
 	art.material = Ui.gray_material()
 	Ui.put(s.card, art, 120, 46)
-	Ui.set_fade(art, 1.0 - (id - 1) / 10.0)
-	Ui.set_fade(art, 1.0 - id / 10.0, 1.2)
+	Ui.set_fade(art, 1.0 - Journey.done(region, id))
+	Ui.set_fade(art, 1.0 - Journey.done(region, id + 1), 1.2)
 	s.title(Texts.t("win_title"), 470, 58)
-	s.body(Texts.any("win_text"), 560, 110)
+	s.body(Texts.t("r%d_win" % region) if randf() < 0.4 else Texts.any("win_text"), 560, 110)
 	var row := Ui.label("+%d" % gain, 56, Ui.INK, true)
 	Ui.put(s.card, row, 190, 684, 200, 80)
 	var c := TextureRect.new()
@@ -345,8 +355,8 @@ func _lose() -> void:
 	var x := 330.0 - 0.5 * 170 * goal_labels.size()
 	for k in goal_labels:
 		var left := int(board.goals[k])
-		var ic := Ui.image("obstacles/kul" if k == "kul" else "beads/" + k, 72)
-		Ui.put(s.card, ic, x + 8, 612)
+		var ic := Ui.goal_image(k, 72)
+		Ui.put(s.card, ic, x + 44 - ic.size.x / 2, 648 - ic.size.y / 2)
 		var l := Ui.label(str(left) if left > 0 else "✓", 46, Ui.RED if left > 0 else Color("1c8a45"), true, HORIZONTAL_ALIGNMENT_LEFT)
 		Ui.put(s.card, l, x + 90, 606, 80, 84)
 		x += 170

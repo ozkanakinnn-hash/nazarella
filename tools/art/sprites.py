@@ -15,12 +15,19 @@ for n, c in GOLGE.items():
     al = Image.new('L', (S, S), 0); al.paste(a.getchannel('A'), (x, y+10)); al = al.filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v*.5))
     sh = Image.new('RGBA', (S, S), c+(0,)); sh.putalpha(al); im = Image.alpha_composite(im, sh); im.alpha_composite(a, (x, y)); save(im, 'beads/' + n)
 k = trim(op('o_kul')); k = k.resize((200, 200), Image.LANCZOS); save(k, 'obstacles/kul')
-for n in 'nazarkoy efes'.split():
+# yuvayi dolduranlar tam kare, yolcular boncuk boyunda
+for src, dst, q in (('mermer','mermer',1),('mermer_saglam','mermer_saglam',1),('toprak','toprak',1),('toprak_sert','toprak_sert',1),('kirec','kirec',1),('kafes','kafes',1),('sandik','sandik',1),('sis','sis',1),('tas','bas',1),('balon','balon',.96),('kedi','kedi',.94),('anahtar','anahtar',.84)):
+    a = trim(op('o_' + src)); c = 400 if dst == 'bas' else 200; k = c*q/max(a.size); a = a.resize((round(a.width*k), round(a.height*k)), Image.LANCZOS)
+    im = Image.new('RGBA', (c, c)); im.alpha_composite(a, ((c-a.width)//2, (c-a.height)//2)); save(im, 'obstacles/' + dst)
+DIYAR = 'nazarkoy efes pamukkale kapadokya nemrut mardin van rize safranbolu istanbul'.split()
+for n in DIYAR:
     a = trim(op('d_' + n)); a.thumbnail((700, 700), Image.LANCZOS); save(a, 'places/' + n)
-for n in 'ela nuri kem'.split():
-    a = trim(op('c_' + n)); a.thumbnail((700, 700), Image.LANCZOS); save(a, 'characters/' + n)
+for n in 'ela nuri kem kem_iyi heykel'.split():
+    a = trim(op(('o_' if n == 'heykel' else 'c_') + n)); a.thumbnail((700, 700), Image.LANCZOS); save(a, 'characters/' + n)
 b = box(op('c_cat'))
 for n in ['cat', 'cat_happy', 'cat_shock', 'cat_sly']: save(op('c_' + n).resize((700, 700), Image.LANCZOS).crop(b), 'characters/' + n)
+for n in DIYAR[1:]:
+    if os.path.exists(f'{O}/bg_{n}.png'): Image.open(f'{O}/bg_{n}.png').convert('RGB').resize((1268, 1688), Image.LANCZOS).save(f'{A}/places/bg_{n}.webp', quality=86, method=6)
 g = Image.open(f'{O}/bg_wide.png').convert('RGB').resize((1268, 1688), Image.LANCZOS); g.save(f'{A}/places/bg_nazarkoy.webp', quality=88, method=6)
 # isik ve parca dokulari
 r = Image.new('L', (128, 128)); r.putdata([int(255*max(0, 1-(((x-63.5)**2+(y-63.5)**2)**.5)/64)**2) for y in range(128) for x in range(128)])
