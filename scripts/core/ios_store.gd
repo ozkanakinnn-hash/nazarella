@@ -37,6 +37,7 @@ func start() -> void:
 	native.request("setAutoFinish", {"autoFinish": false})
 	native.request("startUpdateTask", {})
 	native.request("proceedUnfinishedTransactions", {})
+	print("DUKKAN baglandi")
 
 
 func request_products(ids: PackedStringArray) -> void:

@@ -71,6 +71,7 @@ func buy(id: String) -> bool:
 func _on_products(list: Array, _status := 0) -> void:
 	for p in list:
 		if p != null and PACKS.has(p.get("product_id")): products[p.get("product_id")] = p
+	print("DUKKAN urun ", products.size())
 	changed.emit()
 
 
