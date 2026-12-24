@@ -48,6 +48,8 @@ func build(top: float, show_region := 0) -> MapScreen:
 	Ui.put(stage, pill, 152, hy, 382, 118)
 	Ui.put(pill, Ui.fit(Ui.label(Texts.t("r%d_name" % region), 48, Ui.INK, true), 330), 0, 12, 382, 60)
 	Ui.put(pill, Ui.label(Texts.t("beads") % Save.beads(), 28, Ui.MUTED), 0, 66, 382, 38)
+	pill.name = "Pill"
+	if OS.is_debug_build(): pill.gui_input.connect(_unlock) # magaza surumunde yok
 	# ip ve boncuklar
 	path = _spread(10)
 	stage.draw.connect(_string)
@@ -110,6 +112,19 @@ func _intro() -> void:
 	s.body(Texts.t("r%d_intro" % region), 592, 190)
 	s.action(Texts.t("region_go"), 822, s.close)
 	Sfx.play("kem", -10.0)
+
+
+var _taps := 0
+
+
+## Deneme surumu: diyar adina bes kez dokununca butun bolumler acilir
+func _unlock(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton) or e.pressed: return
+	_taps += 1
+	if _taps == 5:
+		Save.put("level", Levels.count() + 1)
+		Sfx.play("make")
+		Main.me.show_map(false, region)
 
 
 ## Parmakla saga sola kaydirinca komsu diyar

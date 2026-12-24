@@ -27,6 +27,7 @@ godot --headless --export-debug "Android deneme" build/nazarella-deneme.apk
 
 ## iPhone
 - Hat Butcee deposunda: `.github/workflows/nazarella-ios.yml` (durum | kimlik | dene | yukle | testflight). Apple anahtarları orada; bu depoyu herkese açık adresinden indirir. Yapı numarası çalışma numarasıdır, sürüm `ios/RELEASE_VERSION` = `export_presets.cfg` short_version.
+- Deneme (debug) sürümünde haritada diyar adına 5 kez dokunmak bütün bölümleri açar; mağaza sürümünde yok.
 - `NAZARELLA_DENEME=3` ortam değişkeni oyunu kendi kendine oynatır (`scripts/ui/demo.gd`, simülatör için). Açılış resmi `ios/acilis@2x/@3x.png`.
 
 ## Görsel ve ses

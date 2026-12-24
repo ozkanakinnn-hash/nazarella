@@ -232,6 +232,12 @@ func tour() -> void:
 	await shot("11_mola")
 	await click_in("PauseSheet", "Haritaya" if save.d.lang == 0 else "Back")
 	await wait(0.8)
+	for i in 5: await click("Pill")
+	await wait(0.5)
+	if save.d.level != 101: errors += 1; print("HATA deneme kestirmesi")
+	save.d.level = 2
+	main.show_map(false)
+	await wait(0.5)
 	await click("Gear")
 	await wait(0.5)
 	await shot("12_ayarlar")
