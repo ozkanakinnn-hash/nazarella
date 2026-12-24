@@ -19,13 +19,14 @@ func _go(a: PackedStringArray) -> void:
 	await process_frame
 	save = root.get_node("Save")
 	root.get_node("Texts").lang = 1 if a.has("en") else 0
-	save.d.merge({"level": 1, "coins": 100, "hammer": 3, "shuffle": 2, "story": false, "region1": false, "lang": 1 if a.has("en") else 0, "fails": {}, "ends": {}, "seen": {}}, true)
+	save.d.merge({"level": 1, "coins": 100, "hammer": 3, "shuffle": 2, "story": false, "region1": false, "lang": 1 if a.has("en") else 0, "fails": {}, "ends": {}, "seen": {}, "paid": [], "starter": false, "gift": ""}, true)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.6)
 	var mode := a[1] if a.size() > 1 else "tur"
 	if mode == "tur": await tour()
 	elif mode == "ek": await extras()
+	elif mode == "dukkan": await store_tour()
 	elif mode == "boy": await sizes(a[2])
 	elif mode == "cok": await many(int(a[2]), int(a[3]), float(a[4]))
 	elif mode == "bak": await look(a[2].split(","), int(a[3]) if a.size() > 3 and a[3].is_valid_int() else 3)
@@ -297,6 +298,121 @@ func extras() -> void:
 	await click_in("LoseSheet", "Yeniden" if save.d.lang == 0 else "Try")
 	await wait(1.0)
 	if find("BoardView").board.moves != 15: errors += 1; print("HATA yeniden baslamadi")
+
+
+func want(cond: bool, name: String) -> void:
+	if cond: return
+	errors += 1
+	print("HATA ", name, " jeton=", save.d.coins, " cekic=", save.d.hammer)
+
+
+## Dukkan, gunun hediyesi, videoyla devam ve iki kat jeton: gercek dokunusla
+func store_tour() -> void:
+	var ads: Node = root.get_node("Ads")
+	var shop: Node = root.get_node("Shop")
+	var en: bool = save.d.lang == 1
+	ads.fake_time = 0.4
+	save.d.story = true
+	save.d.level = 7
+	main.show_map(false)
+	await wait(0.6)
+	await shot("60_harita")
+	await click("Gift")
+	await wait(0.6)
+	await shot("61_hediye")
+	await click_in("GiftSheet", "Watch" if en else "Videoyu")
+	await wait(0.45)
+	await shot("62_video")
+	await wait(1.2)
+	want(save.d.coins == 150 and save.d.hammer == 4, "gunluk hediye")
+	await shot("63_hediye_alindi")
+	await click_in("GiftSheet", "Close" if en else "Kapat")
+	await wait(0.5)
+	want(find("GiftSheet") == null and not find("Gift").visible, "hediye bir kez")
+	await click("Coins")
+	await wait(0.6)
+	await shot("64_dukkan")
+	await click("Buy1000")
+	await wait(0.3)
+	await shot("65_bekliyor")
+	await wait(0.8)
+	want(save.d.coins == 1150, "jeton paketi")
+	await click("Buy500")
+	await wait(1.1)
+	want(save.d.coins == 1650 and save.d.hammer == 9 and save.d.shuffle == 7, "baslangic paketi")
+	await shot("66_alindi")
+	shop.kit.next_status = 4
+	await click("Buy300")
+	await wait(1.1)
+	want(save.d.coins == 1650, "vazgecince jeton yok")
+	await shot("67_vazgecti")
+	shop.kit.next_status = 0
+	save.d.coins = 10
+	main.start_level(7)
+	await wait(0.9)
+	var v: Control = find("BoardView")
+	v.board.moves = 1
+	var m: Array = v.board.find_move()
+	await swipe(v, m[0], m[1])
+	await settle(v)
+	await wait(1.4)
+	await shot("68_kaybetti")
+	await click_in("LoseSheet", "+5") # jeton yetmiyor: dukkan acilir
+	await wait(0.6)
+	want(find("ShopSheet") != null and v.board.moves == 0, "jeton yetmeyince dukkan")
+	await shot("69_oyunda_dukkan")
+	await click("Buy300")
+	await wait(1.1)
+	main.find_child("ShopSheet", true, false).close()
+	await wait(0.4)
+	await click_in("LoseSheet", "Watch" if en else "Video")
+	await wait(1.6)
+	want(v.board.moves == 5 and save.d.coins == 310 and find("LoseSheet") == null, "videoyla devam")
+	v.board.moves = 1
+	m = v.board.find_move()
+	await swipe(v, m[0], m[1])
+	await settle(v)
+	await wait(1.4)
+	await shot("70_ikinci_kayip")
+	await click_in("LoseSheet", "+5")
+	await wait(0.6)
+	want(v.board.moves == 5 and save.d.coins == 250, "jetonla devam")
+	# kazanma karti: iki kat
+	v.board.moves = 4
+	main.screen._win()
+	await wait(0.8)
+	await shot("71_kazandi")
+	want(save.d.coins == 290, "bolum jetonu")
+	await click_in("WinSheet", "Watch" if en else "Video")
+	await wait(1.6)
+	want(save.d.coins == 330, "iki kat jeton")
+	await shot("72_iki_kat")
+	# video yok: kart aciklar, odul yok
+	ads.fake_fail = true
+	save.d.gift = ""
+	main.show_map(false)
+	await wait(0.6)
+	await click("Gift")
+	await wait(0.5)
+	await click_in("GiftSheet", "Watch" if en else "Videoyu")
+	await wait(0.8)
+	await shot("73_video_yok")
+	want(save.d.gift == "" and save.d.coins == 330, "video yoksa odul yok")
+	await click_in("VideoSheet", "Close" if en else "Kapat")
+	await wait(0.5)
+	want(find("VideoSheet") == null, "video karti kapanmadi")
+	ads.fake_fail = false
+	# reklam ve dukkan yoksa ekranlar 1.0'daki gibi
+	ads.fake = false
+	shop.products = {}
+	shop.kit = null
+	main.show_map(false)
+	await wait(0.6)
+	want(find("Gift") == null, "reklamsiz hediye dugmesi")
+	await click("Coins")
+	await wait(0.4)
+	want(find("ShopSheet") == null, "dukkan yokken acildi")
+	await shot("74_sade_harita")
 
 
 func sizes(tag: String) -> void:

@@ -28,6 +28,10 @@ jobs:
           for k in 0 1 2 3; do /tmp/godot --headless -s tests/run.gd -- $k/4 > run$k.log 2>&1 & p[$k]=$!; done
           e=0; for k in 0 1 2 3; do wait ${p[$k]} || e=1; done
           grep -hE "HATA|kontrol|SCRIPT ERROR" run?.log; ! grep -q "SCRIPT ERROR" run?.log; exit $e
+      - name: Satin alma ve odullu video
+        run: |
+          /tmp/godot --headless -s tests/shop.gd 2>&1 | tee dukkan.log
+          grep -q " 0 hata" dukkan.log; ! grep -E "SCRIPT ERROR|HATA" dukkan.log
       - name: Zorluk (otomatik oyuncu)
         run: |
           for k in 0 1 2 3; do /tmp/godot --headless -s tests/bot.gd -- 30 $(seq -s, $((k+1)) 4 100) | grep bolum > b$k.txt & done; wait
@@ -36,7 +40,7 @@ jobs:
         run: |
           mkdir -p shots
           oyna(){ xvfb-run -a -s "-screen 0 800x1720x24" /tmp/godot --path . --resolution 780x1688 --audio-driver Dummy -s tests/play.gd -- shots "$@" > "oyna-$1-$2.log" 2>&1; }
-          oyna tur & a=$!; oyna ek & b=$!; wait $a && wait $b; oyna 7,10
+          oyna tur & a=$!; oyna ek & b=$!; wait $a && wait $b; oyna dukkan & a=$!; oyna 7,10 & b=$!; wait $a && wait $b; oyna dukkan en
           oyna diyar 1,2,3,4,5 & a=$!; oyna bak 24,35,45,55,64,75,85,100 3 & b=$!; wait $a && wait $b; oyna diyar 6,7,8,9,10
           grep -hE "HATA|SON|SCRIPT ERROR|bolum" oyna-*.log
           ! grep -E "SCRIPT ERROR|HATA" oyna-*.log

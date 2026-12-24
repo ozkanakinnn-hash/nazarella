@@ -34,6 +34,28 @@ const T := {
 	"buy_hammer": ["Çekiç bitti. Bir tane daha alalım mı?", "No hammers left. Get one more?"],
 	"buy_shuffle": ["Karıştırma bitti. Bir tane daha alalım mı?", "No shuffles left. Get one more?"],
 	"region_gift": ["Hediyen", "Your gift"],
+	"shop": ["Jeton dükkânı", "Coin shop"],
+	"shop_once": ["Bir kerelik", "One time"],
+	"shop_have": ["Jetonun: %s", "You have %s coins"],
+	"shop_note": ["Ödeme Apple hesabınla yapılır. Oyunun hiçbir bölümü satın alma istemez.", "Payment is through your Apple account. No level ever requires a purchase."],
+	"shop_wait": ["Apple'dan yanıt bekleniyor…", "Waiting for Apple…"],
+	"shop_ok": ["Teşekkürler! Jetonların kesende.", "Thank you! The coins are in your purse."],
+	"shop_cancelled": ["Vazgeçtin, ödeme alınmadı.", "Cancelled. You were not charged."],
+	"shop_pending": ["Onay bekleniyor. Onaylanınca jetonların kendiliğinden gelir.", "Waiting for approval. Your coins arrive on their own once it is approved."],
+	"shop_error": ["Satın alma tamamlanamadı. Biraz sonra yeniden dene.", "The purchase did not go through. Please try again later."],
+	"shop_trial": ["Deneme", "Trial"],
+	"get_coins": ["Jeton al", "Get coins"],
+	"video_moves": ["Video izle, +5 hamle", "Watch a video, +5 moves"],
+	"video_double": ["Video izle, 2 kat jeton", "Watch a video, 2x coins"],
+	"video_load": ["Video geliyor", "Loading video"],
+	"video_trial": ["Deneme videosu", "Trial video"],
+	"video_note": ["Sonuna kadar izlersen ödül senin.", "Watch to the end and the reward is yours."],
+	"video_none": ["Şu an gösterilecek video yok. Biraz sonra yeniden dene.", "No video is available right now. Please try again later."],
+	"gift_title": ["Günün hediyesi", "Daily gift"],
+	"gift_text": ["Kısa bir video izle, 50 jeton ve bir çekiç kazan. Her gün bir kez.", "Watch a short video for 50 coins and a hammer. Once a day."],
+	"gift_go": ["Videoyu izle", "Watch the video"],
+	"gift_ok": ["+50 jeton, +1 çekiç", "+50 coins, +1 hammer"],
+	"ad_privacy": ["Reklam gizliliği", "Ad privacy"],
 	"soon": ["Yeni diyar yakında", "A new land is coming soon"],
 	"all_done": ["Yüz boncuğun hepsi ipte!", "All one hundred beads are on the string!"],
 	"region_go": ["Yola çık", "Let's go"],
@@ -86,3 +108,10 @@ func t(key: String) -> String:
 func any(key: String) -> String:
 	var o := t(key).split("|")
 	return o[randi() % o.size()]
+
+
+## 1.000 / 1,000
+func num(n: int) -> String:
+	var t := str(n)
+	for i in range(t.length() - 3, 0, -3): t = t.insert(i, "." if lang == 0 else ",")
+	return t

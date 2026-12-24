@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="Nazarella"
-config/version="1.0.0"
+config/version="1.1.0"
 config/icon="res://assets/icon.png"
 run/main_scene="res://scenes/main.tscn"
 boot_splash/show_image=false
@@ -15,6 +15,8 @@ config/quit_on_go_back=false
 Texts="*res://scripts/core/texts.gd"
 Save="*res://scripts/core/save.gd"
 Sfx="*res://scripts/ui/sfx.gd"
+Shop="*res://scripts/core/shop.gd"
+Ads="*res://scripts/core/ads.gd"
 
 [display]
 window/size/viewport_width=780

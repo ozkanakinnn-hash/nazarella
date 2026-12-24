@@ -20,6 +20,7 @@ var ham: PushButton
 var shuf: PushButton
 var shown := {}
 var _reacted := 0
+var _video_used := false # bir bolumde bir kez
 var _low := false
 var _in_air := {}
 
@@ -254,7 +255,8 @@ func _use_shuffle() -> void:
 
 
 func _offer(what: String) -> void:
-	var s := Sheet.open(self, 546 if Save.d.coins >= Save.PRICE[what] else 420)
+	var shop: bool = Save.d.coins < Save.PRICE[what] and Shop.available()
+	var s := Sheet.open(self, 546 if Save.d.coins >= Save.PRICE[what] or shop else 420)
 	s.name = "Offer"
 	s.title(Texts.t(what), 56)
 	s.body(Texts.t("buy_" + what) if Save.d.coins >= Save.PRICE[what] else Texts.t("need_coins"), 140, 110)
@@ -266,7 +268,11 @@ func _offer(what: String) -> void:
 				_badges()
 			s.close())
 		coin_on(b)
-	s.action(Texts.t("cancel"), 402 if Save.d.coins >= Save.PRICE[what] else 276, s.close, false)
+	if shop:
+		s.action(Texts.t("get_coins"), 270, func() -> void:
+			s.close()
+			ShopSheet.open(self))
+	s.action(Texts.t("cancel"), 402 if Save.d.coins >= Save.PRICE[what] or shop else 276, s.close, false)
 
 
 static func coin_on(b: PushButton) -> void:
@@ -282,6 +288,14 @@ static func coin_on(b: PushButton) -> void:
 	Ui.put(b.face, disc, x, 21, 68, 68)
 	Ui.put(b.face, c, x + 5, 26, 58, 58)
 	b.text_label.position.x -= 26
+
+
+static func video_on(b: PushButton) -> void:
+	var fs := b.text_label.get_theme_font_size("font_size")
+	Ui.fit(b.text_label, b.size.x - 150)
+	var w := Ui.font(true).get_string_size(b.text_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, mini(fs, b.text_label.get_theme_font_size("font_size"))).x
+	Ui.put(b.face, ShopSheet._icon("video", 64), (b.size.x - w) / 2 - 42, (b.size.y - b.depth - 64) / 2, 64, 64)
+	b.text_label.position.x += 34
 
 
 func open_pause() -> void:
@@ -316,7 +330,8 @@ func _win() -> void:
 	Sfx.play("win")
 	Sfx.buzz(40)
 	cat.mood("happy", 60)
-	var s := Sheet.open(self, 960)
+	var twice: bool = Ads.offered()
+	var s := Sheet.open(self, 1080 if twice else 960)
 	s.name = "WinSheet"
 	var region := Journey.region_of(id)
 	var art := Ui.image("places/" + Journey.place(region), 420, 410)
@@ -334,6 +349,16 @@ func _win() -> void:
 	Ui.put(s.card, c, 372, 684, 72, 72)
 	Sfx.play("coin")
 	s.action(Texts.t("next"), 800, func() -> void: next.emit())
+	if not twice: return
+	var v := s.action(Texts.t("video_double"), 930, Callable(func() -> void: pass), false)
+	video_on(v)
+	v.pressed.connect(func() -> void: VideoSheet.watch(self, func(_ok: bool) -> void:
+		v.disabled = true
+		v.modulate.a = 0.0
+		Save.put("coins", Save.d.coins + gain)
+		row.text = "+%d" % (gain * 2)
+		_bump(row, 1.4)
+		Sfx.play("coin")))
 
 
 func _lose() -> void:
@@ -342,8 +367,9 @@ func _lose() -> void:
 	Sfx.play("lose")
 	Sfx.play("kem", -10.0)
 	cat.mood("shock", 60)
-	var can: bool = Save.d.coins >= Save.PRICE.moves
-	var s := Sheet.open(self, 1110 if can else 996)
+	var can: bool = Save.d.coins >= Save.PRICE.moves or Shop.available()
+	var video: bool = Ads.offered() and not _video_used
+	var s := Sheet.open(self, (1110 if can else 996) + (132 if video else 0))
 	s.name = "LoseSheet"
 	var art := Ui.image("characters/kem", 330)
 	Ui.put(s.card, art, 165, 40)
@@ -361,17 +387,25 @@ func _lose() -> void:
 		Ui.put(s.card, l, x + 90, 606, 80, 84)
 		x += 170
 	var y := 720.0
+	var more := func() -> void:
+		board.add_moves(Board.BONUS_MOVES)
+		_low = false
+		moves_label.add_theme_color_override("font_color", Color.WHITE)
+		_moves(board.moves)
+		Sfx.play("coin")
+		cat.say(Texts.any("c_good"), "happy")
+		s.close()
+	if video:
+		var v := s.action(Texts.t("video_moves"), y, func() -> void: VideoSheet.watch(self, func(_ok: bool) -> void:
+			_video_used = true
+			more.call()))
+		video_on(v)
+		y += 132
 	if can:
 		var b := s.action("%s    %d" % [Texts.t("more_moves"), Save.PRICE.moves], y, func() -> void:
-			if not Save.spend("moves"): return
-			board.add_moves(Board.BONUS_MOVES)
-			_low = false
-			moves_label.add_theme_color_override("font_color", Color.WHITE)
-			_moves(board.moves)
-			Sfx.play("coin")
-			cat.say(Texts.any("c_good"), "happy")
-			s.close())
+			if Save.spend("moves"): more.call()
+			elif Shop.available(): ShopSheet.open(self))
 		coin_on(b)
 		y += 132
-	s.action(Texts.t("retry"), y, func() -> void: restart(), not can)
-	s.action(Texts.t("map"), y + (116 if can else 132), func() -> void: leave.emit(), false)
+	s.action(Texts.t("retry"), y, func() -> void: restart(), not can and not video)
+	s.action(Texts.t("map"), y + (116 if can or video else 132), func() -> void: leave.emit(), false)

@@ -5,7 +5,9 @@ const PATH := "user://save.json"
 const PRICE := {"moves": 60, "hammer": 50, "shuffle": 30}
 var d := {"level": 1, "coins": 100, "hammer": 3, "shuffle": 2, "story": false, "region1": false,
 	"sound": true, "music": true, "haptics": true, "lang": -1, "fails": {},
-	"ends": {}, "seen": {}} # biten ve tanitimi gorulen diyarlar: {"2": true}
+	"ends": {}, "seen": {}, # biten ve tanitimi gorulen diyarlar: {"2": true}
+	"paid": [], "starter": false, # teslim edilen satin alma numaralari (metin: sayi olarak JSON'da bozulur)
+	"gift": ""} # son gunluk hediyenin tarihi
 
 
 func _enter_tree() -> void:
@@ -27,15 +29,17 @@ func _ready() -> void:
 	Texts.lang = d.lang
 
 
-func store() -> void:
+## Diske yazildiysa true. Satin alma ancak true donunce Apple'a "teslim edildi" denir.
+func store() -> bool:
 	var tmp := PATH + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null: return
-	f.store_string(JSON.stringify(d))
+	if f == null: return false
+	var ok := f.store_string(JSON.stringify(d))
 	f.close()
+	if not ok: return false
 	var dir := DirAccess.open("user://")
 	if FileAccess.file_exists(PATH): dir.copy(PATH, PATH + ".bak")
-	dir.rename(tmp, PATH)
+	return dir.rename(tmp, PATH) == OK
 
 
 func put(key: String, v) -> void:

@@ -42,7 +42,31 @@ func build(top: float, show_region := 0) -> MapScreen:
 	c.texture = load("res://assets/icons/coin.svg")
 	c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	Ui.put(coins, c, 14, 14, 64, 64)
-	Ui.put(coins, Ui.label(str(Save.d.coins), 42, Ui.INK, true), 78, 5, 104, 92)
+	var amount := Ui.label("", 42, Ui.INK, true)
+	Ui.put(coins, amount, 78, 5, 104, 92)
+	var recount := func() -> void:
+		amount.add_theme_font_size_override("font_size", 42)
+		amount.text = Texts.num(Save.d.coins)
+		Ui.fit(amount, 98)
+	recount.call()
+	coins.name = "Coins"
+	coins.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and not e.pressed and Shop.available(): ShopSheet.open(self, recount))
+	var plus := Ui.label("+", 40, Color.WHITE, true)
+	plus.add_theme_stylebox_override("normal", Ui.box(Ui.COBALT, 24))
+	Ui.put(coins, plus, 156, -14, 48, 48)
+	plus.visible = Shop.available()
+	var on_shop := func() -> void:
+		plus.visible = Shop.available()
+		recount.call()
+	Shop.changed.connect(on_shop)
+	tree_exiting.connect(func() -> void: Shop.changed.disconnect(on_shop))
+	if Ads.gift_ready():
+		var g := Ui.button("", 116, 124, Color.WHITE, Ui.SHADE).icon2("gift", 78)
+		g.name = "Gift"
+		Ui.put(stage, g, 24, 1466)
+		g.set_badge("1")
+		g.pressed.connect(func() -> void: _gift(g, recount))
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", Ui.box(Color.WHITE, 46, 6))
 	Ui.put(stage, pill, 152, hy, 382, 118)
@@ -236,8 +260,33 @@ func open_level(id: int) -> void:
 	s.action(Texts.t("start"), 490, func() -> void: play_level.emit(id))
 
 
+## Gunluk hediye: video sonuna kadar izlenince 50 jeton ve bir cekic
+func _gift(button: Control, recount: Callable) -> void:
+	var s := Sheet.open(self, 610)
+	s.name = "GiftSheet"
+	s.corner_close(s.close)
+	Ui.put(s.card, ShopSheet._icon("gift", 170), 245, 40, 170, 170)
+	s.title(Texts.t("gift_title"), 220, 54)
+	var text := s.body(Texts.t("gift_text"), 304, 110)
+	var go := s.action(Texts.t("gift_go"), 446, Callable(func() -> void: pass))
+	go.pressed.connect(func() -> void:
+		if not Ads.gift_ready():
+			s.close()
+			return
+		VideoSheet.watch(self, func(_ok: bool) -> void:
+			Save.d.gift = Ads.today()
+			Save.d.coins += 50
+			Save.d.hammer += 1
+			Save.store()
+			Sfx.play("coin")
+			recount.call()
+			button.visible = false
+			text.text = Texts.t("gift_ok")
+			go.text_label.text = Texts.t("close")))
+
+
 func open_settings() -> void:
-	var s := Sheet.open(self, 870)
+	var s := Sheet.open(self, 870 + (124 if Ads.privacy_required() else 0))
 	s.name = "SettingsSheet"
 	s.title(Texts.t("settings"), 50)
 	s.toggle("sound", 150)
@@ -248,3 +297,4 @@ func open_settings() -> void:
 		s.close()
 		Main.me.show_map(false, region))
 	s.action(Texts.t("story_again"), 738, func() -> void: story.emit(), false)
+	if Ads.privacy_required(): s.action(Texts.t("ad_privacy"), 854, func() -> void: Ads.open_privacy(func() -> void: pass), false)

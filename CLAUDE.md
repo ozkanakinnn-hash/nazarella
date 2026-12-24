@@ -39,3 +39,10 @@ godot --headless --export-debug "Android deneme" build/nazarella-deneme.apk
 - Renkler `scripts/ui/ui.gd`; başlık Grandstander, metin Rubik (İĞŞ var). Dünya soluk başlar, hedef doldukça renklenir (`fade.gdshader`): oyunun ana fikri, bozma.
 - Kart (`Sheet`) z_index 60: güç taşları ve uçan boncuklar altında kalmalı.
 - Anahtar deposu, şifre, `.p8` depoya girmez.
+
+## Satın alma ve reklam (1.1)
+- `Shop` (kural) → `IosStore` (iPhone eklentisi) ya da `FakeStore` (deneme). Sıra değişmez: jetonu ver, diske yaz, **sonra** işlemi kapat. Verilen işlem numaraları `Save.d.paid` içinde metin olarak durur.
+- `Ads` yalnız oyuncu düğmeye basınca video açar; ödül video kapanınca verilir. `data/ads.json` boşsa düğmeler görünmez, dükkân ürün gelmezse açılmaz.
+- Eklenti `hrk4649/godot_ios_plugin_iap` 0.5.0, Butcee `nazarella-eklenti.yml` ile Godot 4.7.2 için kaynaktan derlenir. Hatta henüz takılı değil.
+- Denetim: `tests/shop.gd` (kurallar) ve `tests/play.gd -- <klasör> dukkan [en]` (dokunuşla).
+- Mağazadaki 1.0 = `043cfac`. 1.0 düzeltmesi gerekirse bu kayıttan çıkılır, 1.1 koduyla gönderilmez.
