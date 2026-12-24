@@ -33,17 +33,20 @@ func play(b: Board) -> void:
 	var moves := b.legal_moves()
 	var powers := []
 	for i in Board.N:
-		if b.power[i] != Board.NONE: powers.append(i)
+		if b.power[i] != Board.NONE and b.movable(i): powers.append(i)
 	# iki guc tasi yan yanaysa birlestir
 	if not careless:
 		for i in powers:
 			for d in [1, Board.W]:
 				var j: int = i + d
-				if j < Board.N and b.adjacent(i, j) and b.mask[j] and b.power[j] != Board.NONE:
+				if j < Board.N and b.adjacent(i, j) and b.movable(j) and b.power[j] != Board.NONE:
 					b.swap(i, j)
 					return
 	var best := -1.0
 	var act := func() -> void: pass
+	if moves.is_empty() and powers.is_empty():
+		b.moves -= 1 # olmamali: _resolve karistirir
+		return
 	if careless and not moves.is_empty():
 		var m: Array = moves[b.rng.randi() % moves.size()]
 		b.swap(m[0], m[1])
@@ -54,18 +57,7 @@ func play(b: Board) -> void:
 			best = s
 			act = func() -> void: b.swap(m[0], m[1])
 	for i in powers:
-		var cells := []
-		match b.power[i]:
-			Board.ROW: cells = b._row(i / Board.W)
-			Board.COL: cells = b._col(i % Board.W)
-			Board.KOR: cells = b._disk(i, 2, 3)
-			Board.BIRD: cells = b._disk(i, 1, 1)
-			Board.PRISM: cells = b._of_kind(b._top_kind())
-		var s := 0.0
-		for q in cells:
-			if b.ash[q] > 0: s += 1.6
-			if b.power[q] == Board.NONE and b.kind[q] >= 0 and b.goals.get(Board.KINDS[b.kind[q]], 0) > 0: s += 1.0
-		if b.power[i] == Board.BIRD: s += 1.6
+		var s := b.score_power(i)
 		if s > best + 1.0:
 			best = s
 			act = func() -> void: b.tap(i)

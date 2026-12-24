@@ -36,6 +36,9 @@ func full(b: Board) -> bool:
 	var seen := {}
 	for i in Board.N:
 		if b.mask[i] == 0: continue
+		if b.block[i] != Board.FREE:
+			if b.ids[i] != 0 or b.kind[i] >= 0: return false
+			continue
 		if b.kind[i] < 0 or b.ids[i] <= 0 or seen.has(b.ids[i]): return false
 		seen[b.ids[i]] = true
 	return true
@@ -119,6 +122,7 @@ func _init() -> void:
 	# kazanma
 	b = with({21: 0, 22: 0, 16: 0}); b.goals = {"nazar": 1}; st = b.swap(16, 23)
 	ok(b.over == "win" and st.back().r == "win", "hedef bitince kazanir")
+	obstacles()
 	# butun bolumler: butunluk + kopyayla adim tutarliligi
 	for id in range(1, Levels.count() + 1):
 		for g in 25:
@@ -126,15 +130,17 @@ func _init() -> void:
 			ok(full(b) and b.groups().is_empty() and not b.legal_moves().is_empty(), "bolum %d baslangic" % id)
 			var view := {}
 			for i in Board.N:
-				if b.mask[i]: view[b.ids[i]] = i
+				if b.ids[i] > 0: view[b.ids[i]] = i
 			while b.over == "":
 				var mv := b.find_move()
 				var pw := -1
 				for i in Board.N:
-					if b.power[i] != 0: pw = i
+					if b.power[i] != 0 and b.movable(i): pw = i
+				ok(pw >= 0 or not mv.is_empty(), "bolum %d hamle kalmadi" % id)
+				if pw < 0 and mv.is_empty(): break
 				st = b.tap(pw) if pw >= 0 and (b.rng.randf() < 0.5 or mv.is_empty()) else b.swap(mv[0], mv[1])
 				for s in st: replay(view, s)
-				var same := view.size() == b.mask.count(1)
+				var same := view.size() == b.piece_count()
 				for k in view:
 					if b.ids[view[k]] != k: same = false
 				ok(same and full(b), "bolum %d adimlar tahtayla ayni" % id)
@@ -158,9 +164,137 @@ func replay(view: Dictionary, s: Dictionary) -> void:
 				view[kb] = s.a
 		"clear":
 			for c in s.cells: view.erase(c.id)
+			for c in s.items: view.erase(c.id)
+			for c in s.block:
+				if c.has("id"): view[c.id] = c.i
+		"spread": view.erase(s.id)
+		"jump":
+			for q in s.moves:
+				view[q.id] = q.to
+				view[q.id2] = q.from
 		"fall":
 			for q in s.moved: view[q.id] = q.to
 			for q in s.spawned: view[q.id] = q.to
 		"shuffle":
 			view.clear()
 			for q in s.state: view[q.id] = q.i
+
+
+## Zemin + tek engel. put: {hucre: harf}
+func odd(put: Dictionary, cells := {}, extra := {}) -> Board:
+	var map := []
+	for r in 8: map.append("ooooooo")
+	for i in put:
+		var t: String = map[i / 7]
+		t[i % 7] = put[i]
+		map[i / 7] = t
+	var lv := {"colors": 5, "moves": 20, "goals": {"nazar": 99}, "map": map}
+	lv.merge(extra, true)
+	var b := Board.new()
+	b.setup(lv, 7)
+	var src := with(cells)
+	for i in Board.N:
+		if b.is_bead(i):
+			b.kind[i] = src.kind[i]
+			b.power[i] = 0
+	return b
+
+# 16<->23 kaydirinca 21,22,23 uclusu (sira 3)
+const TRIO := {21: 0, 22: 0, 16: 0}
+
+
+func obstacles() -> void:
+	# mermer
+	var b := odd({28: "m", 14: "M", 40: "m"}, TRIO)
+	ok(b.goals.mermer == 4 and full(b), "mermer sayilir, yuvasi bos")
+	ok(b.swap(27, 28).is_empty() and b.moves == 20, "mermer kaydirilmaz")
+	var st := b.swap(16, 23)
+	ok(b.block[28] == Board.FREE and b.hp[14] == 1 and b.block[40] == Board.MARBLE and full(b), "mermer yaninda eslesince kirilir")
+	b = odd({24: "M"}); b.power[21] = Board.ROW; b.tap(21)
+	ok(b.hp[24] == 1, "cubuk mermeri bir kat kirar")
+	b = odd({24: "m"}); b.hammer(24)
+	ok(b.block[24] == Board.FREE and b.moves == 20 and full(b), "cekic mermeri kirar")
+	b = odd({14: "m", 15: "m", 16: "m", 17: "m", 18: "m", 19: "m", 20: "m"})
+	ok(full(b), "mermer duvarinin alti da dolar")
+	# kirec
+	b = odd({55: "l"}, TRIO); st = b.swap(16, 23)
+	ok(b.goals.kirec == 2 and st.any(func(x): return x.t == "spread") and full(b), "kirec temizlenmezse yayilir")
+	b = odd({28: "l", 55: "l"}, TRIO); st = b.swap(16, 23)
+	ok(b.goals.kirec == 1 and not st.any(func(x): return x.t == "spread"), "kirec temizlenince o hamle yayilmaz")
+	# balon
+	b = odd({37: "b"}, TRIO); st = b.swap(16, 23)
+	var first: Dictionary = st.filter(func(x): return x.t == "fall")[0]
+	ok(first.moved.any(func(q): return q.from == 37 and q.to == 30) and full(b), "balon ustu acilinca bir yukselir")
+	b = odd({9: "b"}); b.power[2] = Board.ROW; st = b.tap(2)
+	ok(b.goals.balon == 0 and st.any(func(x): return x.t == "clear" and x.items.size() == 1) and full(b), "tepeye varan balon ucar")
+	b = odd({37: "b"}); b.power[35] = Board.ROW; st = b.tap(35)
+	ok(st[0].items.is_empty() and st[0].cells.size() == 6 and not st[1].moved.any(func(q): return q.from == 37) and full(b), "balon patlamaz")
+	b = odd({37: "b"}); b.hammer(37)
+	ok(b.goals.balon == 0 and full(b), "cekic balonu ucurur")
+	b = odd({30: "b", 44: "b"}); b.power[2] = Board.COL; b.tap(2)
+	ok(b.goals.balon <= 1 and full(b), "ust uste balonlar yukselir")
+	# tas bas
+	b = odd({21: "a", 22: "a", 28: "a", 29: "a"}, TRIO, {"heads": [[3, 0]]})
+	ok(b.goals.bas == 1 and not b.goals.has("kul"), "tas bas topragin altinda")
+	b.swap(16, 23)
+	ok(b.ash[21] == 0 and b.goals.bas == 1, "topragin yarisi kazildi")
+	b.power[28] = Board.ROW; b.kind[28] = 0; st = b.tap(28)
+	ok(b.goals.bas == 0 and st.any(func(x): return x.t == "clear" and x.heads.size() == 1), "topragin tamami kalkinca bas cikar")
+	# telkari
+	b = odd({21: "t", 22: "T"}, TRIO)
+	ok(b.swap(21, 14).is_empty(), "kafesteki boncuk kaymaz")
+	b.swap(16, 23)
+	ok(b.lock[21] == 0 and b.lock[22] <= 1 and full(b), "eslesince kafes acilir, boncuk kalir")
+	b = odd({35: "t"}); b.power[0] = Board.COL; var was := b.ids[35]; b.tap(0)
+	ok(b.lock[35] == 0 and full(b), "cubuk kafesi acar")
+	b = odd({35: "t"}); was = b.ids[35]; b.power[42] = Board.ROW; b.tap(42)
+	ok(b.ids[35] == was and full(b), "kafesteki boncuk dusmez")
+	# kedi
+	b = odd({28: "c"}, TRIO); b.swap(16, 23)
+	ok(b.goals.kedi == 0 and full(b), "kedi yaninda eslesince gelir")
+	b = odd({55: "c"}, TRIO); st = b.swap(16, 23)
+	ok(b.goals.kedi == 1 and b.kind[55] != Board.CAT and st.any(func(x): return x.t == "jump") and full(b) and b.groups().is_empty(), "kedi her hamlede ziplar")
+	# sis
+	b = odd({28: "s", 55: "s"}, TRIO)
+	ok(b.swap(28, 35).is_empty(), "sisteki boncuk oynatilmaz")
+	b.swap(16, 23)
+	ok(b.fog[28] == 0 and b.fog[55] == 1 and b.goals.sis == 1 and full(b), "sis yaninda eslesince dagilir")
+	# sandik
+	b = odd({28: "y", 55: "x"}, TRIO)
+	ok(b.goals.sandik == 1 and not b.goals.has("anahtar"), "sandik hedef, anahtar degil")
+	st = b.swap(16, 23)
+	ok(b.goals.sandik == 0 and full(b), "anahtar sandigi acar")
+	b = odd({55: "x"}); b.power[49] = Board.ROW; b.tap(49)
+	ok(b.goals.sandik == 1 and b.block[55] == Board.CHEST, "sandik anahtarsiz acilmaz")
+	# Kem Goz
+	b = odd({28: "K"}, TRIO, {"goals": {"kem": 2}}); b.swap(16, 23)
+	ok(b.goals.kem == 1 and b.block[36] == Board.KEM and full(b), "Kem Goz bir eslesmede bir can kaybeder")
+	b.power[34] = Board.ROW; b.kind[34] = 1; b.tap(34)
+	ok(b.goals.kem == 0 and b.over == "win", "cani bitince yenilir")
+	b = odd({40: "K"}, TRIO, {"goals": {"kem": 9}}); b.turn = 2; st = b.swap(16, 23)
+	ok(st.any(func(x): return x.t == "fade" and x.cells.size() == 4) and b.faded.count(1) == 4, "Kem Goz ucuncu hamlede dort renk soldurur")
+	b = odd({}, TRIO); b.faded[28] = 1; b.faded[55] = 1
+	ok(b._plain(4, 0) == -9, "soluk boncuk eslesmez")
+	b.swap(16, 23)
+	ok(b.faded[28] == 0 and b.faded.count(1) == 1, "yaninda eslesince renklenir")
+	# hepsi bir arada, uzun rastgele oyun
+	for g in 60:
+		b = Board.new()
+		b.setup({"colors": 5, "moves": 40, "goals": {"nar": 200, "kem": 60}, "map": ["ooooooo", "omobomo", "ocosoto", "lomooKk", "oyoTokk", "xobocoo", "aAaosol", "ooaoxoy"]}, g + 1)
+		var view := {}
+		for i in Board.N:
+			if b.ids[i] > 0: view[b.ids[i]] = i
+		while b.over == "":
+			var mv := b.find_move()
+			var pw := -1
+			for i in Board.N:
+				if b.power[i] != 0 and b.movable(i): pw = i
+			if mv.is_empty() and pw < 0:
+				ok(false, "karisik oyunda hamle kalmadi")
+				break
+			for x in (b.tap(pw) if pw >= 0 and (b.rng.randf() < 0.5 or mv.is_empty()) else b.swap(mv[0], mv[1])): replay(view, x)
+			var same := view.size() == b.piece_count()
+			for k in view:
+				if b.ids[view[k]] != k: same = false
+			ok(same and full(b), "karisik oyun adimlari tahtayla ayni")
+			if not same: break
