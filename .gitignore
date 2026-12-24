@@ -1,0 +1,12 @@
+.godot/
+*.import.tmp
+/build/
+/android/
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+export_credentials.cfg
+__pycache__/
+tools/art/out/

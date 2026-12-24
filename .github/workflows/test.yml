@@ -1,0 +1,41 @@
+name: Kontrol
+on:
+  push:
+    paths-ignore: ["docs/**", "*.md"]
+  workflow_dispatch:
+concurrency:
+  group: kontrol-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          curl -sSfLO --retry 4 $GODOT_URL/Godot_v4.7.2-stable_linux.x86_64.zip
+          curl -sSfLO --retry 4 $GODOT_URL/SHA512-SUMS.txt
+          grep Godot_v4.7.2-stable_linux.x86_64.zip SHA512-SUMS.txt | sha512sum -c
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip -d /tmp && mv /tmp/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
+          /tmp/godot --headless --import 2>&1 | tee ice.log
+          ! grep -E "SCRIPT ERROR|Parse Error" ice.log
+      - name: Kurallar ve bolum butunlugu
+        run: /tmp/godot --headless -s tests/run.gd
+      - name: Zorluk (otomatik oyuncu)
+        run: |
+          for l in 1,2,3 4,5,6 7,8 9,10; do /tmp/godot --headless -s tests/bot.gd -- 150 $l | grep bolum > b$l.txt & done; wait
+          cat b*.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Gercek dokunusla oynama
+        run: |
+          mkdir -p shots
+          oyna(){ xvfb-run -a -s "-screen 0 800x1720x24" /tmp/godot --path . --resolution 780x1688 --audio-driver Dummy -s tests/play.gd -- shots "$@" > "oyna-$1.log" 2>&1; }
+          oyna tur & a=$!; oyna ek & b=$!; wait $a && wait $b; oyna 5,6,7,10
+          grep -hE "HATA|SON|SCRIPT ERROR|bolum" oyna-*.log
+          ! grep -E "SCRIPT ERROR|HATA" oyna-*.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: goruntuler, path: shots, retention-days: 7 }
