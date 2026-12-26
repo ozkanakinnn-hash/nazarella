@@ -41,6 +41,7 @@ static func valid_unit(unit: String) -> bool:
 static func unit_for(kind: String, platform: String, debug: bool, config: Dictionary) -> String:
 	if debug:
 		return DEMO["android" if platform=="android" else "ios"][kind]
+	if config.get("ornek")==true:return DEMO["android" if platform=="android" else "ios"][kind] # TestFlight denemesi: tools/ci/ios_reklam.py ornek
 	var unit := str(config.get(kind,"")).strip_edges()
 	return unit if valid_unit(unit) else ""
 
